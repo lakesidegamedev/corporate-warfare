@@ -4372,7 +4372,8 @@ impl SessionHandle {
                 } else {
                     0
                 };
-                let industry_index = cw_sim::economy::sectors::recipe_industry(dataset, plant.recipe);
+                let industry_index =
+                    cw_sim::economy::sectors::recipe_industry(dataset, plant.recipe);
                 let losing = *losing_cache
                     .entry((plant.firm.0, plant.region, industry_index))
                     .or_insert_with(|| {

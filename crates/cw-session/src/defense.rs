@@ -75,7 +75,11 @@ pub fn defense_view(world: &World, _dataset: &Dataset, firm: u64) -> Option<Take
     let cash = entity.book.cash();
     let outflow = insolvency::mandatory_weekly_outflow(world, handle);
     let cash_headroom = (cash - outflow.saturating_mul(4)).max(0);
-    let reference = entity.shares.mark_cents.max(entity.shares.fair_cents).max(1);
+    let reference = entity
+        .shares
+        .mark_cents
+        .max(entity.shares.fair_cents)
+        .max(1);
     let break_even_takeover_cents = reference.saturating_add(reference / 5);
 
     let pill = world.poison_pills.get(handle).map(|pill| PoisonPillView {
@@ -120,9 +124,7 @@ pub fn defense_view(world: &World, _dataset: &Dataset, firm: u64) -> Option<Take
         .firms
         .iter()
         .filter(|(other, candidate)| {
-            *other != handle
-                && candidate.operative()
-                && candidate.status.can_trade()
+            *other != handle && candidate.operative() && candidate.status.can_trade()
         })
         .map(|(other, candidate)| {
             let quote = plans::white_knight_quote(world, handle, other);

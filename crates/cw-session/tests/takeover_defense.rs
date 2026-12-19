@@ -24,7 +24,11 @@ fn session() -> Session {
     .unwrap()
 }
 
-fn send(session: &mut Session, low: u64, intent: CommandIntent) -> cw_core::error::DomainResult<()> {
+fn send(
+    session: &mut Session,
+    low: u64,
+    intent: CommandIntent,
+) -> cw_core::error::DomainResult<()> {
     let envelope = CommandEnvelope {
         command_id_high: 0xCF0,
         command_id_low: low,
@@ -112,19 +116,19 @@ fn a_hostile_holder_over_the_threshold_is_diluted_and_the_plan_is_spent() {
     let raider = rival(&s, me);
     let eligible = s.world.firm(me).unwrap().shares.eligible_votes();
     let hostile_qty = eligible / 5; // 20 percent
-    let before_controller = s
-        .world
-        .firm(me)
-        .unwrap()
-        .shares
-        .qty(HolderId::Investor);
+    let before_controller = s.world.firm(me).unwrap().shares.qty(HolderId::Investor);
     let before_issued = s.world.firm(me).unwrap().shares.issued;
     {
         let firm = s.world.firms.get_mut(me).unwrap();
         firm.shares.add(HolderId::Firm(raider), hostile_qty, 0);
         firm.shares.issued += hostile_qty;
     }
-    let before_raider_bps = s.world.firm(me).unwrap().shares.vote_bps(HolderId::Firm(raider));
+    let before_raider_bps = s
+        .world
+        .firm(me)
+        .unwrap()
+        .shares
+        .vote_bps(HolderId::Firm(raider));
     governance::weekly(&mut s.world, &s.dataset);
     let firm = s.world.firm(me).unwrap();
     let after_raider_bps = firm.shares.vote_bps(HolderId::Firm(raider));
@@ -140,8 +144,8 @@ fn a_hostile_holder_over_the_threshold_is_diluted_and_the_plan_is_spent() {
     assert_eq!(pill.triggered_week, Some(s.world.tick.0));
     assert_eq!(pill.trigger_holder, Some(HolderId::Firm(raider)));
     assert!(!pill.active(s.world.tick.0), "the plan is one-shot");
-    let expected_new = ((before_issued + hostile_qty) as i128 * POISON_DILUTION_BPS as i128
-        / 10_000) as i64;
+    let expected_new =
+        ((before_issued + hostile_qty) as i128 * POISON_DILUTION_BPS as i128 / 10_000) as i64;
     // issued grew by raider add plus the dilution shares.
     assert_eq!(
         firm.shares.issued,
@@ -166,13 +170,14 @@ fn a_controller_already_above_the_threshold_is_not_diluted_and_a_pill_expires() 
     // The controller is the largest holder and is exempt.
     governance::weekly(&mut s.world, &s.dataset);
     assert_eq!(s.world.firm(me).unwrap().shares.issued, issued_before);
-    assert!(s
-        .world
-        .poison_pills
-        .active(me, s.world.tick.0)
-        .is_some());
+    assert!(s.world.poison_pills.active(me, s.world.tick.0).is_some());
     // Expiry removes the plan.
-    s.world.poison_pills.pills.get_mut(&me).unwrap().expires_week = s.world.tick.0;
+    s.world
+        .poison_pills
+        .pills
+        .get_mut(&me)
+        .unwrap()
+        .expires_week = s.world.tick.0;
     governance::weekly(&mut s.world, &s.dataset);
     assert!(s.world.poison_pills.get(me).is_none());
 }
@@ -254,9 +259,11 @@ fn white_knight_quote_refuses_hostile_and_command_buys_a_blocking_stake() {
         let ally_firm = s.world.firms.get_mut(ally).unwrap();
         let _ = ally_firm.book.commit(
             tick,
-            Txn::new()
-                .debit(Account::Cash, cash_boost, "test")
-                .credit(Account::ShareCapital, cash_boost, "test"),
+            Txn::new().debit(Account::Cash, cash_boost, "test").credit(
+                Account::ShareCapital,
+                cash_boost,
+                "test",
+            ),
         );
     }
     let quote = cw_sim::economy::plans::white_knight_quote(&s.world, target, ally);
@@ -266,7 +273,12 @@ fn white_knight_quote_refuses_hostile_and_command_buys_a_blocking_stake() {
     let refused = cw_sim::economy::plans::white_knight_quote(&s.world, target, raider);
     assert!(!refused.willing);
     assert_eq!(refused.key, "same_side");
-    let before_held = s.world.firm(target).unwrap().shares.qty(HolderId::Firm(ally));
+    let before_held = s
+        .world
+        .firm(target)
+        .unwrap()
+        .shares
+        .qty(HolderId::Firm(ally));
     let envelope = CommandEnvelope {
         command_id_high: 0xCF0,
         command_id_low: 1,
@@ -276,8 +288,16 @@ fn white_knight_quote_refuses_hostile_and_command_buys_a_blocking_stake() {
         intent: CommandIntent::SolicitWhiteKnight { firm: target, ally },
     };
     s.submit(envelope).unwrap();
-    let after_held = s.world.firm(target).unwrap().shares.qty(HolderId::Firm(ally));
-    assert!(after_held > before_held, "the ally bought its blocking stake");
+    let after_held = s
+        .world
+        .firm(target)
+        .unwrap()
+        .shares
+        .qty(HolderId::Firm(ally));
+    assert!(
+        after_held > before_held,
+        "the ally bought its blocking stake"
+    );
 }
 
 #[test]

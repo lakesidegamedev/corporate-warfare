@@ -350,15 +350,12 @@ impl Plan {
     /// True when anything of the plan moves at all.
     pub fn has_motion(&self, scene: &Scene) -> bool {
         self.stacks.iter().any(|s| !s.is_empty())
-            || scene
-                .buildings
-                .iter()
-                .any(|p| {
-                    matches!(
-                        p.activity.status,
-                        Some(SiteStatus::Site) | Some(SiteStatus::Warning)
-                    ) || p.activity.born.is_some()
-                })
+            || scene.buildings.iter().any(|p| {
+                matches!(
+                    p.activity.status,
+                    Some(SiteStatus::Site) | Some(SiteStatus::Warning)
+                ) || p.activity.born.is_some()
+            })
             || !self.fleet.routes.is_empty()
             || !self.fleet.harbours.is_empty()
             || !self.routes_built
@@ -520,8 +517,7 @@ pub fn frame_mesh(scene: &Scene, plan: &Plan, v: &FrameView) -> Mesh {
             if matches!(
                 p.activity.status,
                 Some(SiteStatus::Running) | Some(SiteStatus::Warning)
-            )
-                && let Some(s) = plan.stacks.get(bi).and_then(|s| s.first())
+            ) && let Some(s) = plan.stacks.get(bi).and_then(|s| s.first())
                 && s.at[2] >= 10.0
             {
                 spots.push(*s);

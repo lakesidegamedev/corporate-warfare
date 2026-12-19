@@ -66,8 +66,7 @@ fn priority_rank(priority: &str) -> u8 {
 }
 
 fn move_priority(key: &str) -> &'static str {
-    if key.starts_with("cfo_")
-        || matches!(key, "losing" | "price_up" | "price_down" | "production")
+    if key.starts_with("cfo_") || matches!(key, "losing" | "price_up" | "price_down" | "production")
     {
         "fix_leak"
     } else if key == "raid" {
@@ -223,7 +222,12 @@ pub fn next_actions(world: &World, dataset: &Dataset, firm: u64) -> NextActions 
         let net: i64 = weeks.iter().map(|w| w.net_income).sum();
         let costs = (revenue - net).max(0) / count;
         let cash = entity.book.cash();
-        if net > 0 && costs > 0 && cash > costs.saturating_mul(IDLE_CASH_WEEKS).max(IDLE_CASH_FLOOR_CENTS)
+        if net > 0
+            && costs > 0
+            && cash
+                > costs
+                    .saturating_mul(IDLE_CASH_WEEKS)
+                    .max(IDLE_CASH_FLOOR_CENTS)
         {
             let cover = cash / costs;
             cards.push(NextActionCard {

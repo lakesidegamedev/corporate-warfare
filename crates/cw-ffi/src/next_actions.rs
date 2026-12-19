@@ -2,8 +2,8 @@
 
 use cw_session::next_actions::{self, NextActionCard, NextActions};
 
-use crate::brief::{target_dto, BriefTargetDto};
 use crate::SessionHandle;
+use crate::brief::{BriefTargetDto, target_dto};
 
 #[derive(Clone, uniffi::Record)]
 pub struct NextActionCardDto {
@@ -113,11 +113,6 @@ mod tests {
         assert_eq!(actions.cards.len(), again.cards.len());
         assert_eq!(before, career.canonical_hash());
         assert_eq!(revision, career.revision());
-        assert!(
-            career
-                .next_actions(u64::MAX)
-                .cards
-                .is_empty()
-        );
+        assert!(career.next_actions(u64::MAX).cards.is_empty());
     }
 }

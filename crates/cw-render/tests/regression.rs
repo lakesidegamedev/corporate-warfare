@@ -43,15 +43,30 @@ fn all_four_scenarios_render_day_and_night() {
     };
     let camera = Camera::scenario();
     for spec in &SCENARIOS {
-        let mut scene = Scene::for_scenario(&assets, spec, &SceneOptions::default()).expect("scene");
+        let mut scene =
+            Scene::for_scenario(&assets, spec, &SceneOptions::default()).expect("scene");
         scene.set_week(28);
         for (label, style) in [("day", &day), ("night", &night)] {
             let frame = renderer.render_to_rgba(&scene, &camera, style, 640, 400);
-            assert_eq!((frame.width, frame.height), (640, 400), "{} {label}", spec.id);
-            let lit = frame.rgba.chunks_exact(4).filter(|p| p[0] > 16 || p[1] > 16 || p[2] > 16).count();
+            assert_eq!(
+                (frame.width, frame.height),
+                (640, 400),
+                "{} {label}",
+                spec.id
+            );
+            let lit = frame
+                .rgba
+                .chunks_exact(4)
+                .filter(|p| p[0] > 16 || p[1] > 16 || p[2] > 16)
+                .count();
             assert!(lit > 640 * 400 / 4, "{} {label} drew mostly dark", spec.id);
             if let Some(dir) = &out {
-                save_png(&dir.join(format!("{}-{label}.png", spec.id)), frame.width, frame.height, &frame.rgba);
+                save_png(
+                    &dir.join(format!("{}-{label}.png", spec.id)),
+                    frame.width,
+                    frame.height,
+                    &frame.rgba,
+                );
             }
         }
     }

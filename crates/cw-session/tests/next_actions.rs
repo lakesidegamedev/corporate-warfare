@@ -162,9 +162,11 @@ fn a_profitable_cash_rich_company_is_grown_or_reassured_not_nagged() {
         .book
         .commit(
             tick,
-            Txn::new()
-                .debit(Account::Cash, float, "float")
-                .credit(Account::ShareCapital, float, "float"),
+            Txn::new().debit(Account::Cash, float, "float").credit(
+                Account::ShareCapital,
+                float,
+                "float",
+            ),
         )
         .unwrap();
     s.world.raids.campaigns.clear();
@@ -221,12 +223,20 @@ fn a_company_in_default_grace_gets_an_urgent_solvency_card() {
         .book
         .commit(
             s.world.tick,
-            Txn::new()
-                .credit(Account::Cash, 90_000_000, "drain")
-                .debit(Account::OperatingExpense, 90_000_000, "drain"),
+            Txn::new().credit(Account::Cash, 90_000_000, "drain").debit(
+                Account::OperatingExpense,
+                90_000_000,
+                "drain",
+            ),
         )
         .unwrap();
-    cw_sim::economy::insolvency::defer_expense(&mut s.world, me, 1_000_000, Account::Wages, "unpaid");
+    cw_sim::economy::insolvency::defer_expense(
+        &mut s.world,
+        me,
+        1_000_000,
+        Account::Wages,
+        "unpaid",
+    );
     let actions = next_actions(&s.world, &s.dataset, me.0);
     assert!(!actions.cards.is_empty());
     let card = &actions.cards[0];

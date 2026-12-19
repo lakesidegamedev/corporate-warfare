@@ -24,9 +24,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use cw_core::error::{DomainError, DomainResult};
 use crate::economy::{cast, deals, equity, insolvency, ownership, rivalry};
 use crate::state::{DealKind, DealState, HolderId, OrderSide, World};
+use cw_core::error::{DomainError, DomainResult};
 use cw_core::ids::Handle;
 use cw_data::{Dataset, Temperament};
 
@@ -903,13 +903,15 @@ pub fn white_knight_quote(world: &World, firm: Handle, ally: Handle) -> WhiteKni
     let raider = threat.map(|(holder, _)| holder);
     if let Some(holder) = raider {
         let same = match (holder, HolderId::Firm(ally)) {
-            (HolderId::Firm(a), HolderId::Firm(b)) => {
-                a == b || ownership::same_group(world, a, b)
-            }
+            (HolderId::Firm(a), HolderId::Firm(b)) => a == b || ownership::same_group(world, a, b),
             (a, b) => a == b,
         };
         if same {
-            return refused(ally, "same_side", "That company is on the raider's side of the bid.");
+            return refused(
+                ally,
+                "same_side",
+                "That company is on the raider's side of the bid.",
+            );
         }
     }
     if let Some(HolderId::Firm(r)) = raider {
@@ -921,11 +923,19 @@ pub fn white_knight_quote(world: &World, firm: Handle, ally: Handle) -> WhiteKni
             );
         }
     } else if rivalry::grudge(world, ally, firm) >= rivalry::ACTIVE {
-        return refused(ally, "grudge", "That company bears an active grudge and will not help.");
+        return refused(
+            ally,
+            "grudge",
+            "That company bears an active grudge and will not help.",
+        );
     }
     let spare = spare_cash(world, ally);
     if spare <= 0 {
-        return refused(ally, "no_cash", "That company has no cash beyond its reserve.");
+        return refused(
+            ally,
+            "no_cash",
+            "That company has no cash beyond its reserve.",
+        );
     }
     let eligible = target.shares.eligible_votes().max(1);
     let threat_bps = threat.map(|(_, bps)| bps).unwrap_or(0);
@@ -941,13 +951,21 @@ pub fn white_knight_quote(world: &World, firm: Handle, ally: Handle) -> WhiteKni
     }
     let room = (weekly_float(world, firm) * STEP_FLOAT_BPS / 10_000).max(0);
     if room <= 0 {
-        return refused(ally, "no_float", "No shares are available to buy on the market this week.");
+        return refused(
+            ally,
+            "no_float",
+            "No shares are available to buy on the market this week.",
+        );
     }
     let mark = target.shares.mark_cents.max(1);
     let limit = mark * (10_000 + LIMIT_BPS) / 10_000;
     let qty = room.min(goal - held).min(spare / limit.max(1));
     if qty <= 0 {
-        return refused(ally, "too_small", "That company cannot afford the shares this week.");
+        return refused(
+            ally,
+            "too_small",
+            "That company cannot afford the shares this week.",
+        );
     }
     let cost = qty.saturating_mul(limit);
     let stake_after = ((held + qty) as i128 * 10_000 / eligible as i128) as i32;
@@ -1196,19 +1214,27 @@ pub fn strategic_outlook(world: &World, dataset: &Dataset, rival: Handle) -> Str
                 "It holds {percent} percent of {who}, one of your companies. Treat it as a takeover risk and review your defences and allies."
             ));
         } else if lines.is_empty() {
-            lines.push(format!("It holds {percent} percent of {who} on the public record."));
+            lines.push(format!(
+                "It holds {percent} percent of {who} on the public record."
+            ));
         }
     }
     // The latest public move within the last half year.
     let now = world.tick.0;
     let mut latest: Option<(u32, &str)> = None;
     for m in &world.rivalry.moves {
-        if m.firm == rival && now.saturating_sub(m.week) <= 26 && latest.map(|(w, _)| m.week > w).unwrap_or(true) {
+        if m.firm == rival
+            && now.saturating_sub(m.week) <= 26
+            && latest.map(|(w, _)| m.week > w).unwrap_or(true)
+        {
             latest = Some((m.week, m.text.as_str()));
         }
     }
     for m in &world.cast.moves {
-        if m.firm == rival && now.saturating_sub(m.week) <= 26 && latest.map(|(w, _)| m.week > w).unwrap_or(true) {
+        if m.firm == rival
+            && now.saturating_sub(m.week) <= 26
+            && latest.map(|(w, _)| m.week > w).unwrap_or(true)
+        {
             latest = Some((m.week, m.text.as_str()));
         }
     }
@@ -1229,7 +1255,9 @@ pub fn strategic_outlook(world: &World, dataset: &Dataset, rival: Handle) -> Str
             HolderId::Firm(h) => firm_name(world, *h),
             _ => "an allied group".to_owned(),
         };
-        lines.push(format!("It is allied with {who}, which opens the door to a joint move."));
+        lines.push(format!(
+            "It is allied with {who}, which opens the door to a joint move."
+        ));
     }
     if lines.is_empty() {
         return format!(
@@ -1238,11 +1266,7 @@ pub fn strategic_outlook(world: &World, dataset: &Dataset, rival: Handle) -> Str
         );
     }
     lines.truncate(3);
-    format!(
-        "{} runs a {style} play. {}",
-        entity.name,
-        lines.join(" ")
-    )
+    format!("{} runs a {style} play. {}", entity.name, lines.join(" "))
 }
 
 pub fn likely_next_move(world: &World, rival: Handle) -> Option<String> {

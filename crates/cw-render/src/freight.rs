@@ -576,7 +576,10 @@ fn from_plants(scene: &Scene) -> Fleet {
     let mut fleet = Fleet::default();
     for (bi, p) in scene.buildings.iter().enumerate() {
         if p.owner == Owner::Scenery
-            || !matches!(p.activity.status, Some(SiteStatus::Running) | Some(SiteStatus::Warning))
+            || !matches!(
+                p.activity.status,
+                Some(SiteStatus::Running) | Some(SiteStatus::Warning)
+            )
         {
             continue;
         }

@@ -125,7 +125,11 @@ pub fn adopt_poison_pill(world: &mut World, actor: u64, firm: Handle) -> DomainR
             tick,
             Txn::new()
                 .credit(Account::Cash, POISON_ADOPT_FEE_CENTS, "poison pill")
-                .debit(Account::OperatingExpense, POISON_ADOPT_FEE_CENTS, "poison pill"),
+                .debit(
+                    Account::OperatingExpense,
+                    POISON_ADOPT_FEE_CENTS,
+                    "poison pill",
+                ),
         );
         entity.reputation_bps = entity
             .reputation_bps
@@ -234,10 +238,7 @@ fn weekly_poison_pills(world: &mut World) {
             if !(planned || tender || crossed) {
                 continue;
             }
-            if trigger
-                .map(|(_, qty)| lot.qty > qty)
-                .unwrap_or(true)
-            {
+            if trigger.map(|(_, qty)| lot.qty > qty).unwrap_or(true) {
                 trigger = Some((*holder, lot.qty));
             }
         }
@@ -248,16 +249,13 @@ fn weekly_poison_pills(world: &mut World) {
             .shares
             .holders
             .iter()
-            .filter(|(holder, lot)| {
-                **holder != hostile && !holder.is_treasury() && lot.qty > 0
-            })
+            .filter(|(holder, lot)| **holder != hostile && !holder.is_treasury() && lot.qty > 0)
             .map(|(holder, lot)| (*holder, lot.qty))
             .collect();
         if others.is_empty() {
             continue;
         }
-        let new_shares =
-            ((eligible as i128) * (pill.dilution_bps as i128) / 10_000) as i64;
+        let new_shares = ((eligible as i128) * (pill.dilution_bps as i128) / 10_000) as i64;
         if new_shares <= 0 {
             continue;
         }
