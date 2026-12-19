@@ -23,7 +23,7 @@ final class SoundCenter {
 
     private var master: Bool { flag("soundMaster", true) }
     private var effects: Bool { flag("soundEffects", true) }
-    private var ambienceEnabled: Bool { flag("soundAmbience", true) }
+    private var ambienceEnabled: Bool { flag("soundAmbience", false) }
     private var muteOnBackground: Bool { flag("muteOnBackground", true) }
     private var effectsOn: Bool { master && effects && !(backgrounded && muteOnBackground) }
     private var ambientWanted: Bool { master && ambienceEnabled && !(backgrounded && muteOnBackground) }
@@ -147,7 +147,7 @@ final class SoundCenter {
 struct SoundSettingsPanel: View {
     @AppStorage("soundMaster") private var master = true
     @AppStorage("soundEffects") private var effects = true
-    @AppStorage("soundAmbience") private var ambience = true
+    @AppStorage("soundAmbience") private var ambience = false
     @AppStorage("muteOnBackground") private var mute = true
 
     var body: some View {

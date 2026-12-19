@@ -44,7 +44,7 @@ object Sound {
 
     private fun mutedByBackground(): Boolean = backgrounded && (settings?.muteOnBackground ?: true)
 
-    private fun ambienceDesired(): Boolean = master() && !mutedByBackground() && (settings?.soundAmbience ?: true)
+    private fun ambienceDesired(): Boolean = master() && !mutedByBackground() && (settings?.soundAmbience ?: false)
 
     private fun apply() {
         val want = ambienceDesired()

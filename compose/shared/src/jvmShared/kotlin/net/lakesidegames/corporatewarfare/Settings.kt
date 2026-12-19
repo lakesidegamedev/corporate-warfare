@@ -103,7 +103,7 @@ class AppSettings(private val file: File) : ViewPrefs {
     /** Sound settings: master switch, effects, ambience, and muting while the app is in the background. */
     var soundMaster by mutableStateOf(props.getProperty("soundMaster")?.toBoolean() ?: true); private set
     var soundEffects by mutableStateOf(props.getProperty("soundEffects")?.toBoolean() ?: true); private set
-    var soundAmbience by mutableStateOf(props.getProperty("soundAmbience")?.toBoolean() ?: true); private set
+    var soundAmbience by mutableStateOf(props.getProperty("soundAmbience")?.toBoolean() ?: false); private set
     var muteOnBackground by mutableStateOf(props.getProperty("muteOnBackground")?.toBoolean() ?: true); private set
     /** The brief panel at the top of the CEO Office is folded away. */
     var briefCollapsed by mutableStateOf(props.getProperty("briefCollapsed")?.toBoolean() ?: false); private set
@@ -210,7 +210,7 @@ class AppSettings(private val file: File) : ViewPrefs {
                 windowMode = WindowMode.Windowed; resolution = 1600 to 900
             }
             SettingsSection.Interface -> { uiScale = 1f; classicLayout = false }
-            SettingsSection.Sound -> { soundMaster = true; soundEffects = true; soundAmbience = true; muteOnBackground = true; Sound.refresh() }
+            SettingsSection.Sound -> { soundMaster = true; soundEffects = true; soundAmbience = false; muteOnBackground = true; Sound.refresh() }
             SettingsSection.Data -> analytics = true
             SettingsSection.Updates -> { autoUpdate = true; updateChannel = UpdateChannel.build }
             SettingsSection.Keys -> KeyBindings.reset()
