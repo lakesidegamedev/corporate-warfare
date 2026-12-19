@@ -346,7 +346,8 @@ fn count_for(len: f32, spacing: f32) -> u32 {
 
 /// The vehicles' spacing along a lane in km, closer on a busier lane.
 fn spacing(volume: f32, base: f32) -> f32 {
-    base / (0.35 + 1.4 * volume.clamp(0.0, 1.0))
+    let v = volume.clamp(0.0, 1.0);
+    (base / (0.25 + 1.45 * v)).max(base * 0.35)
 }
 
 /// Lay the routes and harbours of a scene.
@@ -574,7 +575,12 @@ fn from_plants(scene: &Scene) -> Fleet {
         .collect();
     let mut fleet = Fleet::default();
     for (bi, p) in scene.buildings.iter().enumerate() {
-        if p.owner == Owner::Scenery || p.activity.status != Some(SiteStatus::Running) {
+        if p.owner == Owner::Scenery
+            || !matches!(
+                p.activity.status,
+                Some(SiteStatus::Running) | Some(SiteStatus::Warning)
+            )
+        {
             continue;
         }
         let (cx, cy) = scene.projection.to_km(p.lon, p.lat);

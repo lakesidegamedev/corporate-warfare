@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -60,36 +61,43 @@ import uniffi.cw_ffi.RivalMoveFeedDto
 import uniffi.cw_ffi.RivalRowDto
 
 /**
- * The places of the 2.0 desktop shell, grouped round what the player runs. Places not yet
- * converted show the 1.x page, so nothing is lost while the rest moves over.
+ * The primary places of the 2.0 desktop shell, grouped round what the player runs. Secondary
+ * tools sit behind a "More" shelf so a first-run player sees a clean core loop: Map, Overview,
+ * Plants, Goods, Rivals, Finance and Career. The legacy 1.x duplicates (Office room, Old
+ * markets page) are retired; their names still resolve in Find (Ctrl K).
  */
-enum class Place(val title: String, val group: String, val key: String, val converted: Boolean) {
+enum class Place(val title: String, val group: String, val key: String, val converted: Boolean, val secondary: Boolean = false) {
     Overview("Overview", "Company", "F2", true),
     Finance("Finance", "Company", "F4", true),
     Research("Research", "Company", "F3", true),
-    People("People", "Company", "", true),
+    People("People", "Company", "", true, secondary = true),
     Plants("Plants", "Company", "", true),
-    Office("Office room", "Company", "", false),
     Goods("Goods", "Markets", "F5", true),
     Openings("Openings", "Markets", "", true),
-    Regions("Regions", "Markets", "", true),
-    Freight("Freight and lanes", "Markets", "", true),
-    Auctions("Auctions, listings", "Markets", "", true),
-    Exchange("Old markets page", "Markets", "", false),
-    Map("Map, freight", "Markets", "F1", false),
+    Regions("Regions", "Markets", "", true, secondary = true),
+    Freight("Freight and lanes", "Markets", "", true, secondary = true),
+    Auctions("Auctions, listings", "Markets", "", true, secondary = true),
+    Map("Map", "Markets", "F1", false),
     League("League table", "Rivals", "F6", true),
     Raids("Raids", "Rivals", "", true),
-    Activity("Activity", "Rivals", "", true),
+    Activity("Activity", "Rivals", "", true, secondary = true),
     Deals("Deals and stakes", "Rivals", "", true),
     Economy("Economy", "World", "", true),
-    Politics("Politics and laws", "World", "", true),
-    Timeline("Timeline", "World", "", true),
+    Politics("Politics and laws", "World", "", true, secondary = true),
+    Timeline("Timeline", "World", "", true, secondary = true),
     Paper("The paper", "World", "F8", false),
     Inbox("Letters", "World", "", true),
     Portfolio("Portfolio", "You", "F7", true),
     Career("Career", "You", "", true),
-    Hall("Hall of Careers", "You", "F9", true),
+    Hall("Hall of Careers", "You", "F9", true, secondary = true),
 }
+
+/** Retired place names that still resolve for Ctrl K and old saved deep links. */
+internal val retiredPlaceAliases: List<Pair<String, Place>> = listOf(
+    "Office room" to Place.Overview,
+    "Old markets page" to Place.Goods,
+    "Map, freight" to Place.Map,
+)
 
 /**
  * The 2.0 layout is the desktop default. A player can switch to the classic layout in Settings; CW_UI=1.0 in the
@@ -122,6 +130,7 @@ fun TycoonShell(store: GameStore, onSettings: () -> Unit, onMenu: () -> Unit = {
     // An action opened from a screen (bid for this site, defend this market) with its fields filled in.
     var action by remember { mutableStateOf<Pair<String, Map<String, String>>?>(null) }
     var allActions by remember { mutableStateOf(false) }
+    var advisor by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     fun open(p: Place) { place = p; palette = false; action = null; Tutorial.visited(tutorialPage(p)) }
@@ -131,16 +140,8 @@ fun TycoonShell(store: GameStore, onSettings: () -> Unit, onMenu: () -> Unit = {
     // "Show me" in the tutorial opens the place its step needs.
     LaunchedEffect(Tutorial.requestedPage) {
         val wanted = Tutorial.requestedPage ?: return@LaunchedEffect
-        when (wanted) {
-            "office" -> open(Place.Overview)
-            "research" -> open(Place.Research)
-            "markets" -> open(Place.Economy)
-            "map" -> open(Place.Openings)
-            "stats" -> open(Place.Finance)
-            "career" -> open(Place.Career)
-            "raids" -> open(Place.Raids)
-            "actions" -> openPalette()
-        }
+        if (wanted == "actions") openPalette()
+        else placeForTutorialPage(wanted)?.let(::open)
         Tutorial.requestedPage = null
     }
     fun openRival(firm: ULong) { leaguePick = firm; open(Place.League) }
@@ -162,7 +163,7 @@ fun TycoonShell(store: GameStore, onSettings: () -> Unit, onMenu: () -> Unit = {
     ) {
         DivisionDetailHost(store)
         Column(Modifier.fillMaxSize()) {
-            TopStrip(store, onOpen = ::open, onPalette = { openPalette() })
+            TopStrip(store, onOpen = ::open, onPalette = { openPalette() }, onAdvisor = { advisor = true })
             Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.stroke))
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 PlaceNav(place, store.inboxBadge, ::open, onSettings, onMenu, docked) { docked = !docked }
@@ -189,6 +190,7 @@ fun TycoonShell(store: GameStore, onSettings: () -> Unit, onMenu: () -> Unit = {
             }
         }
         TutorialPanel(compact = false, modifier = Modifier.align(Alignment.BottomEnd).padding(end = if (GridPrefs.railFolded) 54.dp else 266.dp, bottom = 16.dp).width(360.dp), researchHint = store.research?.let { r -> store.selectedFirmDto?.let { Tutorial.researchHint(it.cashCents, r) } })
+        if (advisor) NextMoveSheet(store, onOpenPlace = { p -> advisor = false; open(p) }, onClose = { advisor = false })
         if (palette || GridDemo.find != null) {
             Box(Modifier.fillMaxSize().background(Palette.ink.copy(alpha = 0.7f)).clickable { closePalette() }, contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.padding(top = 60.dp).width(900.dp).height(640.dp).border(2.dp, Palette.gold).background(Palette.panel).clickable(enabled = false) {}) {
@@ -210,24 +212,49 @@ fun TycoonShell(store: GameStore, onSettings: () -> Unit, onMenu: () -> Unit = {
 
 /** The tutorial's page id (the 1.x name its steps are written against) for a place of the 2.0 layout. */
 internal fun tutorialPage(p: Place): String = when (p) {
-    Place.Overview, Place.Office -> "office"
+    Place.Overview -> "office"
     Place.Research -> "research"
-    Place.Economy, Place.Goods, Place.Exchange -> "markets"
+    Place.Economy, Place.Goods -> "markets"
     Place.Regions, Place.Map -> "map"
     Place.Finance -> "stats"
     else -> p.name.lowercase()
+}
+
+/** The place a tutorial or advisor page id opens. Handles every id the steps and cards use. */
+internal fun placeForTutorialPage(page: String): Place? = when (page) {
+    "office", "overview", "company", "divisions" -> Place.Overview
+    "research" -> Place.Research
+    "markets", "economy", "goods" -> Place.Economy
+    "map", "regions" -> Place.Regions
+    "openings" -> Place.Openings
+    "stats", "finance" -> Place.Finance
+    "career" -> Place.Career
+    "raids" -> Place.Raids
+    "freight", "lane" -> Place.Freight
+    "people" -> Place.People
+    "plants" -> Place.Plants
+    "inbox", "letters" -> Place.Inbox
+    "paper" -> Place.Paper
+    "hall" -> Place.Hall
+    "portfolio" -> Place.Portfolio
+    else -> null
 }
 
 /** The place a bound key opens, or null when the key is not bound to a place. */
 private fun placeForKey(k: Key): Place? {
     val action = KeyBindings.nameOf(k)?.let(KeyBindings::actionFor) ?: return null
     return Place.entries.firstOrNull { "place.${it.name}" == action }
+        ?: when (action) {
+            "place.Office" -> Place.Overview
+            "place.Exchange" -> Place.Goods
+            else -> null
+        }
 }
 
 @Composable
 internal fun PlaceContent(store: GameStore, place: Place, leaguePick: ULong?, onLeaguePick: (ULong) -> Unit, open: (Place) -> Unit, openRival: (ULong) -> Unit, goodsPick: UInt? = null) {
     when (place) {
-        Place.Overview -> CompanyOverviewScreen(store)
+        Place.Overview -> CompanyOverviewScreen(store, onOpen = open)
         Place.Goods -> key(goodsPick) { GoodsScreen(store, goodsPick) }
         Place.Openings -> OpeningsScreen(store)
         Place.Auctions -> AuctionsScreen(store)
@@ -244,10 +271,8 @@ internal fun PlaceContent(store: GameStore, place: Place, leaguePick: ULong?, on
         Place.Deals -> DealsScreen(store, openRival)
         Place.Economy -> EconomyScreen(store)
         Place.Politics -> PoliticsScreen(store)
-        Place.Timeline -> TimelineScreen(store) { week -> store.paperWeek = week; open(Place.Paper) }
-        Place.Office -> DesktopOffice(store) { page -> Place.entries.firstOrNull { it.name == page.name }?.let(open) ?: open(Place.Overview) }
-        Place.Exchange -> DesktopMarkets(store)
         Place.Map -> DesktopMap(store)
+        Place.Timeline -> TimelineScreen(store) { week -> store.paperWeek = week; open(Place.Paper) }
         Place.Paper -> PaperScreen(store)
         Place.Inbox -> LettersScreen(store)
         Place.Portfolio -> PortfolioScreen(store)
@@ -259,7 +284,7 @@ internal fun PlaceContent(store: GameStore, place: Place, leaguePick: ULong?, on
 
 /** Cash, profit, share price, league rank, net worth, the date and time controls, always in view. Each figure opens its breakdown. */
 @Composable
-fun TopStrip(store: GameStore, onOpen: (Place) -> Unit, onPalette: () -> Unit) {
+fun TopStrip(store: GameStore, onOpen: (Place) -> Unit, onPalette: () -> Unit, onAdvisor: () -> Unit = {}) {
     val o = store.overview
     val firm = store.selectedFirmDto
     val stock = firm?.let { f -> store.stocks.firstOrNull { it.firm == f.handle } }
@@ -287,6 +312,19 @@ fun TopStrip(store: GameStore, onOpen: (Place) -> Unit, onPalette: () -> Unit) {
         Spacer(Modifier.weight(1f))
         FocusChip()
         TimeframeStrip()
+        Spacer(Modifier.width(10.dp))
+        // One tap opens the ranked 3-card advisor without leaving the map.
+        Explain("Your single prioritized next move, and two fallbacks: what to do now in plain words.") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clip(Pixel.shape).background(Palette.panelRaised).border(1.dp, if (advisorUrgentCount(store) > 0) Palette.warning else Palette.gold, Pixel.shape)
+                    .clickable(onClick = onAdvisor).padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                PixelIcon("flag", size = 12.dp, tint = if (advisorUrgentCount(store) > 0) Palette.warning else Palette.gold)
+                Spacer(Modifier.width(4.dp))
+                Text(if (advisorUrgentCount(store) > 0) "WHAT NOW? ${advisorUrgentCount(store)}" else "WHAT NOW?", color = Palette.primaryText, fontFamily = Pixel.font, fontSize = 10.sp, maxLines = 1)
+            }
+        }
         Spacer(Modifier.width(10.dp))
         GridButton("Ctrl K  Actions", false, 10.sp, onPalette)
         Spacer(Modifier.width(10.dp))
@@ -343,15 +381,25 @@ private fun StripFigure(label: String, value: String, tone: Color = Palette.prim
 
 @Composable
 private fun PlaceNav(place: Place, inbox: Int, onOpen: (Place) -> Unit, onSettings: () -> Unit, onMenu: () -> Unit, docked: Boolean, onDock: () -> Unit) {
+    var more by remember { mutableStateOf(false) }
     Column(Modifier.width(168.dp).fillMaxHeight().background(Palette.panel).padding(vertical = 6.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             var group = ""
-            Place.entries.forEach { p ->
+            Place.entries.filter { !it.secondary }.forEach { p ->
                 if (p.group != group) {
                     group = p.group
                     Text(group.uppercase(), color = Palette.gold, fontFamily = Pixel.font, fontSize = 10.sp, modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp))
                 }
                 NavItem(p.title, KeyBindings.placeKey(p), p == place, if (p == Place.Inbox) inbox else 0) { onOpen(p) }
+            }
+            if (Place.entries.any { it.secondary }) {
+                NavItem(if (more) "Fewer tools" else "More tools", "", false, 0) { more = !more }
+                if (more) {
+                    Text("TOOLS", color = Palette.gold, fontFamily = Pixel.font, fontSize = 10.sp, modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp))
+                    Place.entries.filter { it.secondary }.forEach { p ->
+                        NavItem(p.title, KeyBindings.placeKey(p), p == place, 0) { onOpen(p) }
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.stroke))
@@ -673,7 +721,7 @@ private fun tint(v: Long): Color = if (v > 0) Palette.positive else if (v < 0) P
  * results by period and the selected division's operations on the right.
  */
 @Composable
-fun CompanyOverviewScreen(store: GameStore, divisionRows: List<DivisionDto> = store.divisions, lineRows: List<ProductLineDto> = store.productLines) {
+fun CompanyOverviewScreen(store: GameStore, divisionRows: List<DivisionDto> = store.divisions, lineRows: List<ProductLineDto> = store.productLines, onOpen: (Place) -> Unit = {}) {
     val firm = store.selectedFirmDto ?: run { Box(Modifier.fillMaxSize().padding(16.dp)) { FoundCompanyPanel(store) }; return }
     var division by remember { mutableStateOf(divisionRows.firstOrNull()?.let { it.region + "/" + it.industry }) }
     var editing by remember { mutableStateOf<ProductLineDto?>(null) }
@@ -682,6 +730,8 @@ fun CompanyOverviewScreen(store: GameStore, divisionRows: List<DivisionDto> = st
     // On a phone the page scrolls and the three tables take a fixed height each; the division's detail is a page of its own.
     val phone = LocalPhonePanes.current != null
     Column(if (phone) Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp) else Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NextMoveStrip(store, onOpen)
+        CashBridgePanel(store, cur)
         FigureLine(
             Triple("Company cash", Format.compact(firm.cashCents, cur), Palette.primaryText),
             Triple("Equity", Format.compact(firm.equityCents, cur), Palette.primaryText),

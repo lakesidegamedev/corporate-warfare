@@ -1,0 +1,2844 @@
+{
+  "schema": "cw-arc/1",
+  "engine_version": "2.0.2",
+  "rules_version": 1,
+  "scenario": {
+    "requested": "great-lakes-2000",
+    "loaded": "great-lakes-2000",
+    "regions": 31,
+    "seed_firms": 30,
+    "world_firms": 30,
+    "currencies": 0,
+    "logistics_carriers": 0,
+    "player_region": "OH-CEN",
+    "player_recipe": "farm"
+  },
+  "policy": "steward",
+  "difficulty": "standard",
+  "weeks": 520,
+  "seed_from": 1,
+  "seed_count": 2,
+  "definitions": {
+    "bust": "primary company entered liquidation or dissolution (restructuring is recorded separately as restructured_week; the firm may recover)",
+    "cap_floor": "closing price at or above the cheapest gateway sell price, or at or below the dearest gateway buy price",
+    "control_changes": "weeks in which a firm outside the player's group had a different ultimate controller than the week before (a settled share deal that moved control). The firm stays in the league's books; the engine only sets Merged through the player's ProposeMerger command",
+    "dissolved_split": "dissolved = the firm's status read Dissolved. The engine liquidates and dissolves inside one week, so Liquidating is never seen and wound_down stays 0. dissolved_after_distress = it was past due or restructuring the week before (insolvency); dissolved_voluntary = it was healthy the week before (a wind down)",
+    "entries": "firms that appear after week 0, excluding the player's group",
+    "exits": "dissolved: dissolved; acquired: merged into another firm; wound_down: entered liquidation. Counted once at the first such week",
+    "hostile": "raids, hostile deals (not already counted as a plan's tender), activist campaigns and rival takeover plans aimed at the player's group",
+    "influence": "same seed with policy none; firms known at week 0 that ended alive-differently or more than 10 percent apart in size, over firms compared. Includes chaos noise: any extra firm shifts later random draws",
+    "influence_floor": "influence of the inert `noise` policy (one random draw shifted at week 0) against none; influence_net = policy influence less that floor",
+    "leader_changes": "first place changes hands; held_13w needs the new leader to hold 13 weeks in a row",
+    "league": "operative firms no other firm controls; the player's other investor-controlled firms are folded into the player",
+    "lost_control": "primary company is alive but its ultimate controller is no longer the investor; lost_control_to says who, lost_control_votes_bps the investor's votes",
+    "price_range": "per good and year (max - min) of weekly closing price over the year's mean price anchor (outside middle quote for a good with a gateway, price-level reference for a service, catalogue price otherwise), median over years then seeds then goods; split into traded (has a gateway) and local (services and goods with none)",
+    "rank": "the player's primary company's place in the league by size; none when it is not operative",
+    "size": "firm.valuation.equity_cents (engine valuation); book equity before the first valuation",
+    "speed": "wall milliseconds per simulated week including the policy's turn, excluding the observer",
+    "stressed": "diagnose rule: cash under four weeks of mandatory outflow, or no revenue last week",
+    "zombie": "operative firm-week with book cash at or below zero and no workers"
+  },
+  "careers": [
+    {
+      "seed": 1,
+      "weeks_played": 520,
+      "paused": null,
+      "year_ends": [
+        {
+          "year": 1,
+          "week": 52,
+          "net_worth_cents": 297000000,
+          "rank": 25,
+          "league_size": 30,
+          "player_equity_cents": 287136677,
+          "leader": "Black Shale Resources",
+          "largest_rival_cents": 4161052811
+        },
+        {
+          "year": 2,
+          "week": 104,
+          "net_worth_cents": 789000000,
+          "rank": 17,
+          "league_size": 25,
+          "player_equity_cents": 779361026,
+          "leader": "Stonebridge Contractors",
+          "largest_rival_cents": 4330879366
+        },
+        {
+          "year": 3,
+          "week": 156,
+          "net_worth_cents": 298000000,
+          "rank": 22,
+          "league_size": 26,
+          "player_equity_cents": 288888141,
+          "leader": "Maumee Valley Grain",
+          "largest_rival_cents": 9711742350
+        },
+        {
+          "year": 4,
+          "week": 208,
+          "net_worth_cents": 1150000000,
+          "rank": 16,
+          "league_size": 26,
+          "player_equity_cents": 1140671965,
+          "leader": "Northstar Telecom",
+          "largest_rival_cents": 6487814860
+        },
+        {
+          "year": 5,
+          "week": 260,
+          "net_worth_cents": 1172000000,
+          "rank": 19,
+          "league_size": 27,
+          "player_equity_cents": 1162540512,
+          "leader": "Northstar Telecom",
+          "largest_rival_cents": 8516261879
+        },
+        {
+          "year": 6,
+          "week": 312,
+          "net_worth_cents": 2255000000,
+          "rank": 16,
+          "league_size": 25,
+          "player_equity_cents": 2245480265,
+          "leader": "Northstar Telecom",
+          "largest_rival_cents": 9761314019
+        },
+        {
+          "year": 7,
+          "week": 364,
+          "net_worth_cents": 8591000000,
+          "rank": 3,
+          "league_size": 27,
+          "player_equity_cents": 8581837920,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 11631484386
+        },
+        {
+          "year": 8,
+          "week": 416,
+          "net_worth_cents": 8105000000,
+          "rank": 5,
+          "league_size": 28,
+          "player_equity_cents": 8095070178,
+          "leader": "Union Square Goods",
+          "largest_rival_cents": 23196437787
+        },
+        {
+          "year": 9,
+          "week": 468,
+          "net_worth_cents": 8444000000,
+          "rank": 3,
+          "league_size": 26,
+          "player_equity_cents": 8434577606,
+          "leader": "Stonebridge Contractors",
+          "largest_rival_cents": 12870065183
+        },
+        {
+          "year": 10,
+          "week": 520,
+          "net_worth_cents": 8723000000,
+          "rank": 4,
+          "league_size": 24,
+          "player_equity_cents": 8713600049,
+          "leader": "Union Square Goods",
+          "largest_rival_cents": 11616847583
+        }
+      ],
+      "final_rank": 4,
+      "final_league_size": 24,
+      "final_net_worth_cents": 8723000000,
+      "had_company": true,
+      "bust": false,
+      "bust_week": null,
+      "restructured_week": null,
+      "lost_control_votes_bps": null,
+      "lost_control_to": null,
+      "lost_control": false,
+      "lost_control_week": null,
+      "past_due_weeks": 0,
+      "best_rank": 1,
+      "hostile": {
+        "log": [
+          {
+            "week": 35,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "won: took 1 block(s), paid the player 9550350 cents",
+            "detail": "chance 1131 bps, budget 5330000 cents, region 9",
+            "player_equity_cents": 339047149,
+            "deal": null
+          },
+          {
+            "week": 91,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "failed",
+            "detail": "chance 1100 bps, budget 13910000 cents, region 9",
+            "player_equity_cents": 1077131719,
+            "deal": null
+          },
+          {
+            "week": 157,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "failed",
+            "detail": "chance 1242 bps, budget 5200000 cents, region 21",
+            "player_equity_cents": 288753203,
+            "deal": null
+          },
+          {
+            "week": 213,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "won: took 1 block(s), paid the player 8159750 cents",
+            "detail": "chance 3135 bps, budget 5200000 cents, region 21",
+            "player_equity_cents": 1066561836,
+            "deal": null
+          },
+          {
+            "week": 260,
+            "kind": "raid",
+            "actor": "Great Lakes Fiber",
+            "target": "Lakeside Holdings",
+            "outcome": "won: took 1 block(s), paid the player 29165000 cents",
+            "detail": "chance 1275 bps, budget 2600000 cents, region 14",
+            "player_equity_cents": 1162540512,
+            "deal": null
+          }
+        ],
+        "raids": 5,
+        "raids_succeeded": 3,
+        "hostile_deals": 0,
+        "activist_campaigns": 0,
+        "takeover_plans": 0,
+        "total": 5,
+        "while_top_three": 0,
+        "weeks_top_three": 62,
+        "raids_by_plant_buyers": 1,
+        "raids_won_by_plant_buyers": 1,
+        "raids_by_mergers": 0,
+        "raids_won_by_mergers": 0
+      },
+      "league": {
+        "leader_changes_raw": 28,
+        "leader_changes_held_13w": 11,
+        "largest_rival_start_cents": 2210934532,
+        "largest_rival_end_cents": 11616847583,
+        "rivals_at_start": 30,
+        "rivals_survived": 22,
+        "rival_growth_pct": [
+          139,
+          238,
+          523,
+          1168,
+          2145
+        ]
+      },
+      "turnover": {
+        "entries_by_year": [
+          0,
+          2,
+          1,
+          1,
+          2,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "exits_by_year": [
+          0,
+          5,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "dissolved": 2,
+        "acquired": 7,
+        "wound_down": 3,
+        "dissolved_after_distress": 0,
+        "dissolved_voluntary": 2,
+        "control_changes": 5,
+        "rival_owned_90": 7,
+        "entries": 9,
+        "exits": 12
+      },
+      "zombies": {
+        "firm_weeks": 13909,
+        "zombie_weeks": 2,
+        "stressed_weeks": 795,
+        "worst": [
+          {
+            "name": "Crossroads Carriers",
+            "region": 1,
+            "zombie_weeks": 2,
+            "first_week": 189
+          }
+        ]
+      },
+      "deals": {
+        "attempted": 95,
+        "settled": 36,
+        "rejected": 39,
+        "withdrawn": 1,
+        "expired": 16,
+        "still_open": 3,
+        "player_attempted": 0,
+        "player_settled": 0
+      },
+      "goods": [
+        {
+          "good": "advertising",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 3.0700000000000003,
+          "median_year_total_range_pct": 3.08,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "building_materials",
+          "reference_cents": 21000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 13.625,
+          "median_year_total_range_pct": 13.48,
+          "swings_per_year": 0.2003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "care",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 3.14,
+          "median_year_total_range_pct": 3.145,
+          "swings_per_year": 0.2003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "chemicals",
+          "reference_cents": 60000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 19.09,
+          "median_year_total_range_pct": 19.025,
+          "swings_per_year": 0.4007707129094412,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "coal",
+          "reference_cents": 16000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 14.225,
+          "median_year_total_range_pct": 14.18,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "components",
+          "reference_cents": 100000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 15.82,
+          "median_year_total_range_pct": 15.445,
+          "swings_per_year": 1.9036608863198459,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "construction",
+          "reference_cents": 1200000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 3.0700000000000003,
+          "median_year_total_range_pct": 3.08,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "crude_oil",
+          "reference_cents": 15000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 32.7,
+          "median_year_total_range_pct": 32.625,
+          "swings_per_year": 1.7032755298651252,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 6.73
+        },
+        {
+          "good": "defense",
+          "reference_cents": 1100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 8.440000000000001,
+          "median_year_total_range_pct": 8.28,
+          "swings_per_year": 0.9017341040462428,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "electricity",
+          "reference_cents": 120000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 4.835,
+          "median_year_total_range_pct": 4.95,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 16.53
+        },
+        {
+          "good": "fertilizers",
+          "reference_cents": 22000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 18.055,
+          "median_year_total_range_pct": 18.145,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 5.76
+        },
+        {
+          "good": "food_raw",
+          "reference_cents": 10000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 26.744999999999997,
+          "median_year_total_range_pct": 26.33,
+          "swings_per_year": 1.4026974951830442,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "food_retail",
+          "reference_cents": 17000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 0.71,
+          "median_year_total_range_pct": 0.705,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "freight",
+          "reference_cents": 800,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 3.29,
+          "median_year_total_range_pct": 3.29,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "fuel",
+          "reference_cents": 30000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 30.535,
+          "median_year_total_range_pct": 30.314999999999998,
+          "swings_per_year": 1.2023121387283238,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "gasoline",
+          "reference_cents": 31000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 30.245,
+          "median_year_total_range_pct": 31.14,
+          "swings_per_year": 0.5009633911368016,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "goods",
+          "reference_cents": 200000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 8.09,
+          "median_year_total_range_pct": 8.045,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "goods_retail",
+          "reference_cents": 300000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 16.15,
+          "median_year_total_range_pct": 14.885,
+          "swings_per_year": 1.8034682080924855,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "grain",
+          "reference_cents": 6000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 24.405,
+          "median_year_total_range_pct": 24.185000000000002,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 2.88
+        },
+        {
+          "good": "jet_fuel",
+          "reference_cents": 33000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 30.060000000000002,
+          "median_year_total_range_pct": 30.975,
+          "swings_per_year": 0.5009633911368016,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "lease",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 4.285,
+          "median_year_total_range_pct": 4.115,
+          "swings_per_year": 0.4007707129094412,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "livestock",
+          "reference_cents": 12000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.82,
+          "median_year_total_range_pct": 22.86,
+          "swings_per_year": 0.8015414258188824,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "maintenance",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 3.065,
+          "median_year_total_range_pct": 3.075,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "natural_gas",
+          "reference_cents": 20000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 33.84,
+          "median_year_total_range_pct": 34.94,
+          "swings_per_year": 1.8034682080924855,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 1.34
+        },
+        {
+          "good": "ngl",
+          "reference_cents": 50000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 33.54,
+          "median_year_total_range_pct": 34.4,
+          "swings_per_year": 2.003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 1.34
+        },
+        {
+          "good": "ore",
+          "reference_cents": 20000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 19.05,
+          "median_year_total_range_pct": 19.0,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "petrochem_feedstock",
+          "reference_cents": 26000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 31.86,
+          "median_year_total_range_pct": 32.085,
+          "swings_per_year": 0.8015414258188824,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "pharmaceuticals",
+          "reference_cents": 260000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 2.895,
+          "median_year_total_range_pct": 2.8899999999999997,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "pig_iron",
+          "reference_cents": 32000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 23.494999999999997,
+          "median_year_total_range_pct": 24.34,
+          "swings_per_year": 1.2023121387283238,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "plastics",
+          "reference_cents": 29000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 19.955,
+          "median_year_total_range_pct": 19.525,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 2.11
+        },
+        {
+          "good": "rare_earth",
+          "reference_cents": 126000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 16.78,
+          "median_year_total_range_pct": 16.6,
+          "swings_per_year": 2.8053949903660884,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "research",
+          "reference_cents": 200000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 3.0700000000000003,
+          "median_year_total_range_pct": 3.08,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "scrap",
+          "reference_cents": 18000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 16.14,
+          "median_year_total_range_pct": 15.625,
+          "swings_per_year": 3.005780346820809,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "software",
+          "reference_cents": 50000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 10.465,
+          "median_year_total_range_pct": 12.66,
+          "swings_per_year": 2.4046242774566475,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "steel",
+          "reference_cents": 40000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 13.855,
+          "median_year_total_range_pct": 13.55,
+          "swings_per_year": 0.9017341040462428,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "storage_space",
+          "reference_cents": 100,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 0.0,
+          "median_year_total_range_pct": 0.0,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "telecom",
+          "reference_cents": 10000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 10.815000000000001,
+          "median_year_total_range_pct": 9.635,
+          "swings_per_year": 1.7032755298651252,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "timber",
+          "reference_cents": 9800,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 14.265,
+          "median_year_total_range_pct": 14.01,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "training",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 0.0,
+          "median_year_total_range_pct": 0.0,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "vehicles",
+          "reference_cents": 471000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 3.425,
+          "median_year_total_range_pct": 3.43,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "water",
+          "reference_cents": 10000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 0.0,
+          "median_year_total_range_pct": 0.0,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        }
+      ],
+      "capacity": {
+        "rival_plants_built": 213,
+        "rival_blocks_built": 325,
+        "rival_plants_mothballed": 69,
+        "rival_plants_gone": 5,
+        "rival_plants_reopened": 22,
+        "rival_payout_cents": 34694852760,
+        "top_ten_block_change": [
+          20,
+          13,
+          19,
+          25,
+          13,
+          0,
+          6,
+          19
+        ],
+        "unmet_local_pct_by_year": [
+          33.39827611423978,
+          57.83653697166046,
+          38.40027689505839,
+          41.1983573626075,
+          30.285791031069135,
+          31.92287443800075,
+          35.135108905400664,
+          65.77305791834713,
+          72.73197753247179,
+          64.30253433295645
+        ],
+        "business_inputs_fill_pct_by_year": [
+          96.81808725445302,
+          95.14942822751063,
+          96.55469715410281,
+          97.46595881440854,
+          96.35323764510302,
+          97.27949535206479,
+          97.28563658547878,
+          95.45028417428118,
+          94.66778906332762,
+          95.68754248285998
+        ],
+        "world_plants_by_year": [
+          46,
+          84,
+          109,
+          144,
+          177,
+          202,
+          224,
+          239,
+          260,
+          286,
+          300
+        ],
+        "raids_announced_on_player": 5,
+        "raid_warning_weeks": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "raids_all": 52,
+        "raids_won": 11,
+        "raids_emptied_company": 0,
+        "plants_sold": 71,
+        "plants_sold_by_player": 16,
+        "plant_sale_cents": 16608540759,
+        "plants_written_off": 0,
+        "old_rule_payout_cents": 6821619026,
+        "breakup_lots": 3,
+        "breakup_sold": 1,
+        "breakup_scrapped": 2,
+        "listings": 707,
+        "listings_sold": 70,
+        "listings_withdrawn": 632,
+        "lots_won_by_player": 1,
+        "breakup_proceeds_cents": 473135833,
+        "breakup_scrap_cents": 310400000,
+        "lots_offered_to_player": 200,
+        "lots_player_could_buy": 59,
+        "firms_at_start": 31,
+        "mergers": 7,
+        "rival_mergers": 7
+      },
+      "influence": {
+        "compared": 30,
+        "alive_differs": 4,
+        "size_differs": 19,
+        "share_differs_pct": 76.66
+      },
+      "influence_floor": null,
+      "policy_attempted": 806,
+      "policy_accepted": 806,
+      "policy_rejected": 0,
+      "ms_per_week": 10.78105993653846,
+      "final_firms": [
+        [
+          4294967296,
+          true,
+          4744685812
+        ],
+        [
+          4294967297,
+          true,
+          4143533547
+        ],
+        [
+          4294967298,
+          true,
+          4577460376
+        ],
+        [
+          4294967299,
+          true,
+          7746399012
+        ],
+        [
+          4294967300,
+          true,
+          2903783933
+        ],
+        [
+          4294967301,
+          false,
+          1
+        ],
+        [
+          4294967302,
+          true,
+          2205011660
+        ],
+        [
+          4294967303,
+          true,
+          729492835
+        ],
+        [
+          4294967304,
+          true,
+          10328578788
+        ],
+        [
+          4294967305,
+          false,
+          0
+        ],
+        [
+          4294967306,
+          false,
+          137502091
+        ],
+        [
+          4294967307,
+          true,
+          3447596373
+        ],
+        [
+          4294967308,
+          true,
+          6615757762
+        ],
+        [
+          4294967309,
+          true,
+          2539431653
+        ],
+        [
+          4294967310,
+          true,
+          1637351784
+        ],
+        [
+          4294967311,
+          true,
+          4635180814
+        ],
+        [
+          4294967312,
+          true,
+          2317469585
+        ],
+        [
+          4294967313,
+          true,
+          5622598449
+        ],
+        [
+          4294967314,
+          true,
+          4927852421
+        ],
+        [
+          4294967315,
+          false,
+          106253368
+        ],
+        [
+          4294967316,
+          false,
+          0
+        ],
+        [
+          4294967317,
+          true,
+          5009517246
+        ],
+        [
+          4294967318,
+          false,
+          3
+        ],
+        [
+          4294967319,
+          false,
+          1
+        ],
+        [
+          4294967320,
+          false,
+          178837499
+        ],
+        [
+          4294967321,
+          true,
+          2722754546
+        ],
+        [
+          4294967322,
+          true,
+          9879467187
+        ],
+        [
+          4294967323,
+          true,
+          3663884023
+        ],
+        [
+          4294967324,
+          true,
+          4736737224
+        ],
+        [
+          4294967325,
+          true,
+          11616847583
+        ],
+        [
+          4294967326,
+          true,
+          8713600049
+        ]
+      ],
+      "career": null
+    },
+    {
+      "seed": 2,
+      "weeks_played": 520,
+      "paused": null,
+      "year_ends": [
+        {
+          "year": 1,
+          "week": 52,
+          "net_worth_cents": 346000000,
+          "rank": 25,
+          "league_size": 28,
+          "player_equity_cents": 336063206,
+          "leader": "Black Shale Resources",
+          "largest_rival_cents": 4338214019
+        },
+        {
+          "year": 2,
+          "week": 104,
+          "net_worth_cents": 695000000,
+          "rank": 14,
+          "league_size": 24,
+          "player_equity_cents": 685662824,
+          "leader": "Stonebridge Contractors",
+          "largest_rival_cents": 4210473416
+        },
+        {
+          "year": 3,
+          "week": 156,
+          "net_worth_cents": 343000000,
+          "rank": 22,
+          "league_size": 25,
+          "player_equity_cents": 333432089,
+          "leader": "Great Lakes Fiber",
+          "largest_rival_cents": 3627201313
+        },
+        {
+          "year": 4,
+          "week": 208,
+          "net_worth_cents": 4110000000,
+          "rank": 2,
+          "league_size": 25,
+          "player_equity_cents": 4100934097,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 4980411373
+        },
+        {
+          "year": 5,
+          "week": 260,
+          "net_worth_cents": 4758000000,
+          "rank": 3,
+          "league_size": 24,
+          "player_equity_cents": 4748915022,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 11480629730
+        },
+        {
+          "year": 6,
+          "week": 312,
+          "net_worth_cents": 6955000000,
+          "rank": 3,
+          "league_size": 24,
+          "player_equity_cents": 6945826485,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 25832162216
+        },
+        {
+          "year": 7,
+          "week": 364,
+          "net_worth_cents": 6773000000,
+          "rank": 4,
+          "league_size": 20,
+          "player_equity_cents": 6763978590,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 34544972965
+        },
+        {
+          "year": 8,
+          "week": 416,
+          "net_worth_cents": 10379000000,
+          "rank": 3,
+          "league_size": 23,
+          "player_equity_cents": 10369588170,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 22042256103
+        },
+        {
+          "year": 9,
+          "week": 468,
+          "net_worth_cents": 7619000000,
+          "rank": 4,
+          "league_size": 23,
+          "player_equity_cents": 7609533984,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 20223218955
+        },
+        {
+          "year": 10,
+          "week": 520,
+          "net_worth_cents": 15468000000,
+          "rank": 2,
+          "league_size": 23,
+          "player_equity_cents": 15458572898,
+          "leader": "Scioto Chemical Works",
+          "largest_rival_cents": 28517479652
+        }
+      ],
+      "final_rank": 2,
+      "final_league_size": 23,
+      "final_net_worth_cents": 15468000000,
+      "had_company": true,
+      "bust": false,
+      "bust_week": null,
+      "restructured_week": null,
+      "lost_control_votes_bps": null,
+      "lost_control_to": null,
+      "lost_control": false,
+      "lost_control_week": null,
+      "past_due_weeks": 0,
+      "best_rank": 2,
+      "hostile": {
+        "log": [
+          {
+            "week": 35,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "failed",
+            "detail": "chance 1113 bps, budget 5590000 cents, region 9",
+            "player_equity_cents": 377266850,
+            "deal": null
+          },
+          {
+            "week": 101,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "failed",
+            "detail": "chance 648 bps, budget 2730000 cents, region 9",
+            "player_equity_cents": 554417865,
+            "deal": null
+          },
+          {
+            "week": 155,
+            "kind": "raid",
+            "actor": "Prairie Line Farms",
+            "target": "Lakeside Holdings",
+            "outcome": "won: took 1 block(s), paid the player 4808425 cents",
+            "detail": "chance 473 bps, budget 1456000 cents, region 9",
+            "player_equity_cents": 331396711,
+            "deal": null
+          },
+          {
+            "week": 377,
+            "kind": "raid",
+            "actor": "Lantern Systems Hardware",
+            "target": "Lakeside Holdings",
+            "outcome": "failed",
+            "detail": "chance 485 bps, budget 2730000 cents, region 11",
+            "player_equity_cents": 1727318422,
+            "deal": null
+          }
+        ],
+        "raids": 4,
+        "raids_succeeded": 1,
+        "hostile_deals": 0,
+        "activist_campaigns": 0,
+        "takeover_plans": 0,
+        "total": 4,
+        "while_top_three": 0,
+        "weeks_top_three": 177,
+        "raids_by_plant_buyers": 0,
+        "raids_won_by_plant_buyers": 0,
+        "raids_by_mergers": 1,
+        "raids_won_by_mergers": 0
+      },
+      "league": {
+        "leader_changes_raw": 28,
+        "leader_changes_held_13w": 9,
+        "largest_rival_start_cents": 2210934532,
+        "largest_rival_end_cents": 28517479652,
+        "rivals_at_start": 30,
+        "rivals_survived": 22,
+        "rival_growth_pct": [
+          15,
+          31,
+          263,
+          794,
+          2996
+        ]
+      },
+      "turnover": {
+        "entries_by_year": [
+          0,
+          1,
+          3,
+          1,
+          4,
+          1,
+          0,
+          0,
+          2,
+          1
+        ],
+        "exits_by_year": [
+          0,
+          6,
+          3,
+          0,
+          4,
+          1,
+          2,
+          0,
+          2,
+          1
+        ],
+        "dissolved": 2,
+        "acquired": 13,
+        "wound_down": 4,
+        "dissolved_after_distress": 0,
+        "dissolved_voluntary": 2,
+        "control_changes": 6,
+        "rival_owned_90": 13,
+        "entries": 13,
+        "exits": 19
+      },
+      "zombies": {
+        "firm_weeks": 12606,
+        "zombie_weeks": 5,
+        "stressed_weeks": 524,
+        "worst": [
+          {
+            "name": "Lakeshore Press Group",
+            "region": 1,
+            "zombie_weeks": 5,
+            "first_week": 56
+          }
+        ]
+      },
+      "deals": {
+        "attempted": 88,
+        "settled": 21,
+        "rejected": 45,
+        "withdrawn": 0,
+        "expired": 20,
+        "still_open": 2,
+        "player_attempted": 0,
+        "player_settled": 0
+      },
+      "goods": [
+        {
+          "good": "advertising",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.41,
+          "median_year_total_range_pct": 2.42,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "building_materials",
+          "reference_cents": 21000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 7.92,
+          "median_year_total_range_pct": 7.9399999999999995,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "care",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 6.1850000000000005,
+          "median_year_total_range_pct": 6.699999999999999,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "chemicals",
+          "reference_cents": 60000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.455,
+          "median_year_total_range_pct": 22.805,
+          "swings_per_year": 0.5009633911368016,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "coal",
+          "reference_cents": 16000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.68,
+          "median_year_total_range_pct": 22.81,
+          "swings_per_year": 0.8015414258188824,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "components",
+          "reference_cents": 100000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 13.365,
+          "median_year_total_range_pct": 13.06,
+          "swings_per_year": 2.504816955684008,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "construction",
+          "reference_cents": 1200000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.45,
+          "median_year_total_range_pct": 2.46,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "crude_oil",
+          "reference_cents": 15000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 24.66,
+          "median_year_total_range_pct": 23.990000000000002,
+          "swings_per_year": 5.510597302504817,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "defense",
+          "reference_cents": 1100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 10.504999999999999,
+          "median_year_total_range_pct": 11.08,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "electricity",
+          "reference_cents": 120000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 5.955,
+          "median_year_total_range_pct": 6.25,
+          "swings_per_year": 1.4026974951830442,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "fertilizers",
+          "reference_cents": 22000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.884999999999998,
+          "median_year_total_range_pct": 23.265,
+          "swings_per_year": 1.302504816955684,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "food_raw",
+          "reference_cents": 10000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 20.975,
+          "median_year_total_range_pct": 20.62,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "food_retail",
+          "reference_cents": 17000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 12.45,
+          "median_year_total_range_pct": 12.59,
+          "swings_per_year": 1.2023121387283238,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "freight",
+          "reference_cents": 800,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.49,
+          "median_year_total_range_pct": 2.49,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "fuel",
+          "reference_cents": 30000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 23.795,
+          "median_year_total_range_pct": 23.87,
+          "swings_per_year": 2.003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "gasoline",
+          "reference_cents": 31000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 23.939999999999998,
+          "median_year_total_range_pct": 24.41,
+          "swings_per_year": 0.9017341040462428,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "goods",
+          "reference_cents": 200000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 5.51,
+          "median_year_total_range_pct": 5.31,
+          "swings_per_year": 0.8015414258188824,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "goods_retail",
+          "reference_cents": 300000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 5.575,
+          "median_year_total_range_pct": 5.4399999999999995,
+          "swings_per_year": 1.302504816955684,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "grain",
+          "reference_cents": 6000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.705,
+          "median_year_total_range_pct": 22.985,
+          "swings_per_year": 2.003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.19
+        },
+        {
+          "good": "jet_fuel",
+          "reference_cents": 33000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 23.665,
+          "median_year_total_range_pct": 24.115000000000002,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "lease",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 2.55,
+          "median_year_total_range_pct": 2.63,
+          "swings_per_year": 0.2003853564547206,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "livestock",
+          "reference_cents": 12000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 20.355,
+          "median_year_total_range_pct": 20.65,
+          "swings_per_year": 1.2023121387283238,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "maintenance",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.4450000000000003,
+          "median_year_total_range_pct": 2.455,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "natural_gas",
+          "reference_cents": 20000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 31.705000000000002,
+          "median_year_total_range_pct": 31.765,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 3.26
+        },
+        {
+          "good": "ngl",
+          "reference_cents": 50000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 30.869999999999997,
+          "median_year_total_range_pct": 30.845,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 1.92
+        },
+        {
+          "good": "ore",
+          "reference_cents": 20000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 24.509999999999998,
+          "median_year_total_range_pct": 23.549999999999997,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "petrochem_feedstock",
+          "reference_cents": 26000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 23.205,
+          "median_year_total_range_pct": 23.549999999999997,
+          "swings_per_year": 0.8015414258188824,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "pharmaceuticals",
+          "reference_cents": 260000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 2.065,
+          "median_year_total_range_pct": 2.065,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "pig_iron",
+          "reference_cents": 32000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 8.67,
+          "median_year_total_range_pct": 15.36,
+          "swings_per_year": 0.30057803468208094,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 74.03
+        },
+        {
+          "good": "plastics",
+          "reference_cents": 29000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.255,
+          "median_year_total_range_pct": 22.305,
+          "swings_per_year": 0.7013487475915221,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "rare_earth",
+          "reference_cents": 126000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 12.39,
+          "median_year_total_range_pct": 12.165,
+          "swings_per_year": 1.302504816955684,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "research",
+          "reference_cents": 200000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.4450000000000003,
+          "median_year_total_range_pct": 2.455,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "scrap",
+          "reference_cents": 18000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 21.36,
+          "median_year_total_range_pct": 21.89,
+          "swings_per_year": 1.6030828516377649,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 5.57
+        },
+        {
+          "good": "software",
+          "reference_cents": 50000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 7.88,
+          "median_year_total_range_pct": 9.52,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "steel",
+          "reference_cents": 40000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 18.145,
+          "median_year_total_range_pct": 18.66,
+          "swings_per_year": 1.001926782273603,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 1.53
+        },
+        {
+          "good": "storage_space",
+          "reference_cents": 100,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 2.5300000000000002,
+          "median_year_total_range_pct": 2.5300000000000002,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "telecom",
+          "reference_cents": 10000,
+          "traded": false,
+          "household": true,
+          "median_year_range_pct": 12.385,
+          "median_year_total_range_pct": 11.165,
+          "swings_per_year": 2.304431599229287,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "timber",
+          "reference_cents": 9800,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 22.455,
+          "median_year_total_range_pct": 22.634999999999998,
+          "swings_per_year": 2.1040462427745665,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "training",
+          "reference_cents": 100000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 0.0,
+          "median_year_total_range_pct": 0.0,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "vehicles",
+          "reference_cents": 471000,
+          "traded": true,
+          "household": false,
+          "median_year_range_pct": 2.0,
+          "median_year_total_range_pct": 2.005,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        },
+        {
+          "good": "water",
+          "reference_cents": 10000,
+          "traded": false,
+          "household": false,
+          "median_year_range_pct": 0.0,
+          "median_year_total_range_pct": 0.0,
+          "swings_per_year": 0.0,
+          "years": 10,
+          "weeks_at_cap_share_pct": 0.0,
+          "weeks_at_floor_share_pct": 0.0
+        }
+      ],
+      "capacity": {
+        "rival_plants_built": 181,
+        "rival_blocks_built": 262,
+        "rival_plants_mothballed": 63,
+        "rival_plants_gone": 4,
+        "rival_plants_reopened": 16,
+        "rival_payout_cents": 23489255494,
+        "top_ten_block_change": [
+          6,
+          14,
+          29,
+          5,
+          5,
+          -17,
+          0,
+          37,
+          14
+        ],
+        "unmet_local_pct_by_year": [
+          39.234752641257934,
+          47.27398802106363,
+          43.03044827565243,
+          50.414303077566046,
+          45.29841960972338,
+          44.42666379769915,
+          58.241635368299136,
+          69.10570800829893,
+          55.67871261812204,
+          53.63926716526161
+        ],
+        "business_inputs_fill_pct_by_year": [
+          95.56997751823168,
+          93.95486112877357,
+          96.13796809308568,
+          94.29392370323754,
+          95.92311595503372,
+          97.05330588190083,
+          96.01170722250812,
+          95.45688049135511,
+          95.67510096441283,
+          95.74144440429065
+        ],
+        "world_plants_by_year": [
+          46,
+          68,
+          93,
+          119,
+          155,
+          186,
+          207,
+          225,
+          247,
+          259,
+          271
+        ],
+        "raids_announced_on_player": 4,
+        "raid_warning_weeks": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "raids_all": 53,
+        "raids_won": 9,
+        "raids_emptied_company": 0,
+        "plants_sold": 92,
+        "plants_sold_by_player": 14,
+        "plant_sale_cents": 30357180226,
+        "plants_written_off": 0,
+        "old_rule_payout_cents": 12238132027,
+        "breakup_lots": 4,
+        "breakup_sold": 1,
+        "breakup_scrapped": 3,
+        "listings": 357,
+        "listings_sold": 91,
+        "listings_withdrawn": 262,
+        "lots_won_by_player": 3,
+        "breakup_proceeds_cents": 906109834,
+        "breakup_scrap_cents": 906000000,
+        "lots_offered_to_player": 189,
+        "lots_player_could_buy": 78,
+        "firms_at_start": 31,
+        "mergers": 13,
+        "rival_mergers": 13
+      },
+      "influence": {
+        "compared": 30,
+        "alive_differs": 8,
+        "size_differs": 17,
+        "share_differs_pct": 83.33
+      },
+      "influence_floor": null,
+      "policy_attempted": 543,
+      "policy_accepted": 486,
+      "policy_rejected": 57,
+      "ms_per_week": 11.108249692307691,
+      "final_firms": [
+        [
+          4294967296,
+          true,
+          13832976835
+        ],
+        [
+          4294967297,
+          false,
+          51373503
+        ],
+        [
+          4294967298,
+          true,
+          4716411746
+        ],
+        [
+          4294967299,
+          true,
+          1965435393
+        ],
+        [
+          4294967300,
+          true,
+          3079851939
+        ],
+        [
+          4294967301,
+          true,
+          58462901
+        ],
+        [
+          4294967302,
+          true,
+          498687860
+        ],
+        [
+          4294967303,
+          true,
+          1601235299
+        ],
+        [
+          4294967304,
+          true,
+          1539545697
+        ],
+        [
+          4294967305,
+          false,
+          6
+        ],
+        [
+          4294967306,
+          true,
+          861631078
+        ],
+        [
+          4294967307,
+          false,
+          3
+        ],
+        [
+          4294967308,
+          true,
+          11102354397
+        ],
+        [
+          4294967309,
+          true,
+          2684044412
+        ],
+        [
+          4294967310,
+          true,
+          1375623400
+        ],
+        [
+          4294967311,
+          true,
+          3653698142
+        ],
+        [
+          4294967312,
+          true,
+          1360510057
+        ],
+        [
+          4294967313,
+          true,
+          835922149
+        ],
+        [
+          4294967314,
+          true,
+          874925808
+        ],
+        [
+          4294967315,
+          true,
+          258200656
+        ],
+        [
+          4294967316,
+          false,
+          0
+        ],
+        [
+          4294967317,
+          false,
+          1
+        ],
+        [
+          4294967318,
+          false,
+          18262914
+        ],
+        [
+          4294967319,
+          true,
+          575312876
+        ],
+        [
+          4294967320,
+          false,
+          172546933
+        ],
+        [
+          4294967321,
+          true,
+          1304344882
+        ],
+        [
+          4294967322,
+          true,
+          28517479652
+        ],
+        [
+          4294967323,
+          true,
+          2135708451
+        ],
+        [
+          4294967324,
+          true,
+          3625184735
+        ],
+        [
+          4294967325,
+          false,
+          1180321654
+        ],
+        [
+          4294967326,
+          true,
+          15458572898
+        ]
+      ],
+      "career": null
+    }
+  ],
+  "aggregate": {
+    "careers": 2,
+    "companies": 2,
+    "bottom_half_share": 0.0,
+    "bust_share": 0.0,
+    "first_place_share": 0.0,
+    "top_three_share": 0.5,
+    "lost_control_share": 0.0,
+    "median_final_net_worth_cents": 12095500000,
+    "net_worth_by_year_median_cents": [
+      321500000,
+      742000000,
+      320500000,
+      2630000000,
+      2965000000,
+      4605000000,
+      7682000000,
+      9242000000,
+      8031500000,
+      12095500000
+    ],
+    "median_final_rank": 3.0,
+    "leader_changes_per_decade_median": 10.0,
+    "leader_changes_raw_median": 28.0,
+    "largest_rival_growth_pct_median": 907.6326470575023,
+    "rival_growth_spread_pct_median": 846.5,
+    "entries_per_decade_median": 11.0,
+    "exits_per_decade_median": 15.5,
+    "exits_dissolved": 4,
+    "exits_after_distress": 0,
+    "exits_voluntary": 4,
+    "control_changes_total": 11,
+    "exits_acquired": 20,
+    "exits_wound_down": 7,
+    "zombie_share": 0.00026400150858004904,
+    "stressed_share": 0.04974542711672638,
+    "worst_zombies": [
+      {
+        "name": "Lakeshore Press Group (seed 2)",
+        "region": 1,
+        "zombie_weeks": 5,
+        "first_week": 56
+      },
+      {
+        "name": "Crossroads Carriers (seed 1)",
+        "region": 1,
+        "zombie_weeks": 2,
+        "first_week": 189
+      }
+    ],
+    "price_range_pct_median": 14.585,
+    "price_range_traded_pct_median": 20.7725,
+    "price_range_local_pct_median": 3.15375,
+    "price_total_traded_pct_median": 20.915,
+    "price_total_local_pct_median": 3.13125,
+    "price_total_household_pct_median": 8.405,
+    "price_total_business_pct_median": 2.7662500000000003,
+    "price_swings_per_year_max": 3.606936416184971,
+    "price_swings_per_year_mean": 0.9738239578927579,
+    "price_total_by_good": [
+      [
+        "advertising",
+        false,
+        2.75,
+        0.0
+      ],
+      [
+        "building_materials",
+        true,
+        10.71,
+        0.6011560693641619
+      ],
+      [
+        "care",
+        false,
+        4.922499999999999,
+        0.6011560693641619
+      ],
+      [
+        "chemicals",
+        true,
+        20.915,
+        0.4508670520231214
+      ],
+      [
+        "coal",
+        true,
+        18.494999999999997,
+        0.7514450867052023
+      ],
+      [
+        "components",
+        true,
+        14.252500000000001,
+        2.204238921001927
+      ],
+      [
+        "construction",
+        false,
+        2.77,
+        0.0
+      ],
+      [
+        "crude_oil",
+        true,
+        28.3075,
+        3.606936416184971
+      ],
+      [
+        "defense",
+        false,
+        9.68,
+        0.9518304431599229
+      ],
+      [
+        "electricity",
+        false,
+        5.6,
+        1.2023121387283235
+      ],
+      [
+        "fertilizers",
+        true,
+        20.705,
+        1.001926782273603
+      ],
+      [
+        "food_raw",
+        true,
+        23.475,
+        1.5028901734104045
+      ],
+      [
+        "food_retail",
+        false,
+        6.6475,
+        0.9518304431599229
+      ],
+      [
+        "freight",
+        false,
+        2.89,
+        0.0
+      ],
+      [
+        "fuel",
+        true,
+        27.0925,
+        1.6030828516377649
+      ],
+      [
+        "gasoline",
+        true,
+        27.775,
+        0.7013487475915221
+      ],
+      [
+        "goods",
+        true,
+        6.6775,
+        1.2023121387283235
+      ],
+      [
+        "goods_retail",
+        false,
+        10.1625,
+        1.5529865125240847
+      ],
+      [
+        "grain",
+        true,
+        23.585,
+        1.8034682080924855
+      ],
+      [
+        "jet_fuel",
+        true,
+        27.545,
+        0.6011560693641618
+      ],
+      [
+        "lease",
+        false,
+        3.3725,
+        0.3005780346820809
+      ],
+      [
+        "livestock",
+        true,
+        21.755,
+        1.001926782273603
+      ],
+      [
+        "maintenance",
+        false,
+        2.765,
+        0.0
+      ],
+      [
+        "natural_gas",
+        true,
+        33.3525,
+        1.7032755298651252
+      ],
+      [
+        "ngl",
+        true,
+        32.6225,
+        1.8034682080924855
+      ],
+      [
+        "ore",
+        true,
+        21.275,
+        1.001926782273603
+      ],
+      [
+        "petrochem_feedstock",
+        true,
+        27.8175,
+        0.8015414258188824
+      ],
+      [
+        "pharmaceuticals",
+        true,
+        2.4775,
+        0.0
+      ],
+      [
+        "pig_iron",
+        true,
+        19.85,
+        0.7514450867052024
+      ],
+      [
+        "plastics",
+        true,
+        20.915,
+        0.8516377649325626
+      ],
+      [
+        "rare_earth",
+        true,
+        14.3825,
+        2.0539499036608864
+      ],
+      [
+        "research",
+        false,
+        2.7675,
+        0.0
+      ],
+      [
+        "scrap",
+        true,
+        18.7575,
+        2.3044315992292868
+      ],
+      [
+        "software",
+        false,
+        11.09,
+        1.7032755298651252
+      ],
+      [
+        "steel",
+        true,
+        16.105,
+        0.9518304431599229
+      ],
+      [
+        "storage_space",
+        false,
+        1.2650000000000001,
+        0.0
+      ],
+      [
+        "telecom",
+        false,
+        10.399999999999999,
+        2.003853564547206
+      ],
+      [
+        "timber",
+        true,
+        18.322499999999998,
+        1.4026974951830442
+      ],
+      [
+        "training",
+        false,
+        0.0,
+        0.0
+      ],
+      [
+        "vehicles",
+        true,
+        2.7175000000000002,
+        0.0
+      ],
+      [
+        "water",
+        false,
+        0.0,
+        0.0
+      ]
+    ],
+    "price_range_by_good": [
+      [
+        "advertising",
+        false,
+        2.74
+      ],
+      [
+        "building_materials",
+        true,
+        10.7725
+      ],
+      [
+        "care",
+        false,
+        4.6625000000000005
+      ],
+      [
+        "chemicals",
+        true,
+        20.7725
+      ],
+      [
+        "coal",
+        true,
+        18.4525
+      ],
+      [
+        "components",
+        true,
+        14.592500000000001
+      ],
+      [
+        "construction",
+        false,
+        2.7600000000000002
+      ],
+      [
+        "crude_oil",
+        true,
+        28.68
+      ],
+      [
+        "defense",
+        false,
+        9.4725
+      ],
+      [
+        "electricity",
+        false,
+        5.395
+      ],
+      [
+        "fertilizers",
+        true,
+        20.47
+      ],
+      [
+        "food_raw",
+        true,
+        23.86
+      ],
+      [
+        "food_retail",
+        false,
+        6.58
+      ],
+      [
+        "freight",
+        false,
+        2.89
+      ],
+      [
+        "fuel",
+        true,
+        27.165
+      ],
+      [
+        "gasoline",
+        true,
+        27.0925
+      ],
+      [
+        "goods",
+        true,
+        6.8
+      ],
+      [
+        "goods_retail",
+        false,
+        10.862499999999999
+      ],
+      [
+        "grain",
+        true,
+        23.555
+      ],
+      [
+        "jet_fuel",
+        true,
+        26.8625
+      ],
+      [
+        "lease",
+        false,
+        3.4175
+      ],
+      [
+        "livestock",
+        true,
+        21.5875
+      ],
+      [
+        "maintenance",
+        false,
+        2.755
+      ],
+      [
+        "natural_gas",
+        true,
+        32.7725
+      ],
+      [
+        "ngl",
+        true,
+        32.205
+      ],
+      [
+        "ore",
+        true,
+        21.78
+      ],
+      [
+        "petrochem_feedstock",
+        true,
+        27.5325
+      ],
+      [
+        "pharmaceuticals",
+        true,
+        2.48
+      ],
+      [
+        "pig_iron",
+        true,
+        16.0825
+      ],
+      [
+        "plastics",
+        true,
+        21.104999999999997
+      ],
+      [
+        "rare_earth",
+        true,
+        14.585
+      ],
+      [
+        "research",
+        false,
+        2.7575000000000003
+      ],
+      [
+        "scrap",
+        true,
+        18.75
+      ],
+      [
+        "software",
+        false,
+        9.1725
+      ],
+      [
+        "steel",
+        true,
+        16.0
+      ],
+      [
+        "storage_space",
+        false,
+        1.2650000000000001
+      ],
+      [
+        "telecom",
+        false,
+        11.600000000000001
+      ],
+      [
+        "timber",
+        true,
+        18.36
+      ],
+      [
+        "training",
+        false,
+        0.0
+      ],
+      [
+        "vehicles",
+        true,
+        2.7125
+      ],
+      [
+        "water",
+        false,
+        0.0
+      ]
+    ],
+    "weeks_at_cap_share_pct_median": 0.0,
+    "weeks_at_floor_share_pct_median": 0.0,
+    "hostile_total_median": 4.5,
+    "hostile_top3_median": 0.0,
+    "hostile_top3_careers": 2,
+    "deals": {
+      "attempted": 183,
+      "settled": 57,
+      "rejected": 84,
+      "withdrawn": 1,
+      "expired": 36,
+      "still_open": 5,
+      "player_attempted": 0,
+      "player_settled": 0
+    },
+    "influence_share_differs_pct_median": 79.995,
+    "influence_floor_pct_median": null,
+    "influence_net_pct_median": null,
+    "ms_per_week_mean": 10.944654814423075,
+    "career_no_medal_share": null,
+    "career_bronze_plus_share": null,
+    "career_silver_plus_share": null,
+    "career_gold_share": null,
+    "career_lost_share": null,
+    "career_removed_or_warned_share": null,
+    "career_lost_or_bust_share": null,
+    "helm_beats_ai_share": null,
+    "career_medals": {},
+    "career_endings": {},
+    "rival_plants_built_per_decade_median": 197.0,
+    "rival_plants_mothballed_per_decade_median": 66.0,
+    "rival_plants_gone_per_decade_median": 4.5,
+    "rival_plants_reopened_per_decade_median": 19.0,
+    "rival_payout_per_decade_median_cents": 29092054127.0,
+    "top_ten_block_change_median": 11.0,
+    "unmet_local_first_year_pct_median": 36.31651437774886,
+    "unmet_local_last_year_pct_median": 58.970900749109035,
+    "unmet_local_fall_pct_median": -22.654386371360175,
+    "business_inputs_fill_pct_by_year_median": [
+      96.19403238634234,
+      94.5521446781421,
+      96.34633262359424,
+      95.87994125882304,
+      96.13817680006838,
+      97.1664006169828,
+      96.64867190399346,
+      95.45358233281814,
+      95.17144501387023,
+      95.71449344357532
+    ],
+    "business_inputs_fill_worst_from_year3_pct_median": 94.48085638328257,
+    "world_plants_start_median": 46.0,
+    "world_plants_final_median": 285.5,
+    "world_plants_by_year_median": [
+      46.0,
+      76.0,
+      101.0,
+      131.5,
+      166.0,
+      194.0,
+      215.5,
+      232.0,
+      253.5,
+      272.5,
+      285.5
+    ],
+    "raids_announced_on_player_per_decade_median": 4.5,
+    "raid_warning_weeks_median": 4.0,
+    "raids_per_decade_median": 52.5,
+    "raids_won_per_decade_median": 10.0,
+    "raids_emptied_company_per_decade_median": 0.0,
+    "plants_sold_per_decade_median": 81.5,
+    "plants_written_off_per_decade_median": 0.0,
+    "old_rule_payout_per_decade_median": 95298755.265,
+    "plants_changing_hands_per_decade_per_ten_firms_median": 26.29032258064516,
+    "breakup_sold_per_decade_median": 1.0,
+    "listing_sold_per_decade_median": 80.5,
+    "breakup_buyer_share": 0.2857142857142857,
+    "breakup_proceeds_over_scrap": 1.1338750961854653,
+    "lots_player_could_buy_per_decade_median": 68.5,
+    "lots_won_by_player_total": 4,
+    "mergers_per_decade_median": 10.0,
+    "careers_with_merger_share": 1.0
+  },
+  "gates": [
+    {
+      "id": "passive_bottom_half",
+      "text": "passive player in the bottom half of the league at the end in at least 70 percent of careers",
+      "metric": "bottom_half_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "reckless_bust",
+      "text": "reckless goes bust in at least 20 percent of careers",
+      "metric": "bust_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "expander_first",
+      "text": "expander finishes first in 40 to 70 percent of careers",
+      "metric": "first_place_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "leader_changes",
+      "text": "first place changes hands at least 3 times a decade (median, a new leader must hold 13 weeks)",
+      "metric": "leader_changes_per_decade_median",
+      "value": 10.0,
+      "result": "pass"
+    },
+    {
+      "id": "zombies",
+      "text": "zombie firm-weeks under 1 percent",
+      "metric": "zombie_share",
+      "value": 0.00026400150858004904,
+      "result": "pass"
+    },
+    {
+      "id": "exits",
+      "text": "at least 4 exits a decade (median)",
+      "metric": "exits_per_decade_median",
+      "value": 15.5,
+      "result": "pass"
+    },
+    {
+      "id": "entries",
+      "text": "at least 4 entries a decade (median)",
+      "metric": "entries_per_decade_median",
+      "value": 11.0,
+      "result": "pass"
+    },
+    {
+      "id": "price_total_traded",
+      "text": "median traded good's (one with a gateway) yearly price range at least 15 percent of its own yearly mean price (what a player sees; world swings and the cycle count)",
+      "metric": "price_total_traded_pct_median",
+      "value": 20.915,
+      "result": "pass"
+    },
+    {
+      "id": "price_total_household",
+      "text": "median household-facing local good's (shops and services households buy, no gateway) yearly price range at least 8 percent of its own yearly mean price (business services are reported as price_total_business_pct_median, no gate)",
+      "metric": "price_total_household_pct_median",
+      "value": 8.405,
+      "result": "pass"
+    },
+    {
+      "id": "price_swings_worst",
+      "text": "no good's price reverses a material weekly move more than 10 times a year (market_health's limit)",
+      "metric": "price_swings_per_year_max",
+      "value": 3.606936416184971,
+      "result": "pass"
+    },
+    {
+      "id": "price_swings_mean",
+      "text": "the mean good's price reverses a material weekly move at most 2 times a year (market_health's limit)",
+      "metric": "price_swings_per_year_mean",
+      "value": 0.9738239578927579,
+      "result": "pass"
+    },
+    {
+      "id": "hostile_top3",
+      "text": "a player ranked in the top three is the target of at least 2 hostile moves a decade (median)",
+      "metric": "hostile_top3_median",
+      "value": 0.0,
+      "result": "fail"
+    },
+    {
+      "id": "rivals_build",
+      "text": "rivals order at least 30 plants a decade (median)",
+      "metric": "rival_plants_built_per_decade_median",
+      "value": 197.0,
+      "result": "pass"
+    },
+    {
+      "id": "top_ten_add_capacity",
+      "text": "the median surviving top-ten rival ends the decade with more blocks than it started",
+      "metric": "top_ten_block_change_median",
+      "value": 11.0,
+      "result": "pass"
+    },
+    {
+      "id": "unmet_local_falls",
+      "text": "household demand for services and retail that goes without falls at least 5 points over the decade (median)",
+      "metric": "unmet_local_fall_pct_median",
+      "value": -22.654386371360175,
+      "result": "fail"
+    },
+    {
+      "id": "business_inputs_filled",
+      "text": "plants that buy inputs make at least 80 percent of their plan (within their staff) in every year from year 3 (median over careers of the worst year)",
+      "metric": "business_inputs_fill_worst_from_year3_pct_median",
+      "value": 94.48085638328257,
+      "result": "pass"
+    },
+    {
+      "id": "raid_warning",
+      "text": "raids on the player are announced at least 4 weeks before they resolve (median; n/a until raid warnings exist)",
+      "metric": "raid_warning_weeks_median",
+      "value": 4.0,
+      "result": "pass"
+    },
+    {
+      "id": "career_passive_no_medal",
+      "text": "career (run with --ambition): passive founder earns no medal in at least 80 percent of careers",
+      "metric": "career_no_medal_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_passive_sidelined",
+      "text": "career: the board warns or removes a passive founder in some careers",
+      "metric": "career_removed_or_warned_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_skilled_survivor_bronze",
+      "text": "career: careful skilled founder judged on Survivor earns at least bronze in half the careers, in every scenario",
+      "metric": "career_bronze_plus_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_skilled_biggest_report",
+      "text": "career: careful skilled founder judged on Biggest (founder scale), bronze or better share; reported, no gate outside Great Lakes until the balance pass",
+      "metric": "career_bronze_plus_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_helm_silver",
+      "text": "career: careful skilled at the helm judged on Biggest (helm scale) earns at least silver in a third of careers",
+      "metric": "career_silver_plus_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_steward_helm_silver",
+      "text": "career: the steward at the helm judged on Biggest (helm scale) earns at least silver in a third of careers",
+      "metric": "career_silver_plus_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_steward_beats_ai",
+      "text": "career: the steward's helm company ends worth more than the same company left to its AI in most careers",
+      "metric": "helm_beats_ai_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_helm_beats_ai",
+      "text": "career: the helm company ends worth more than the same company left to its AI (cw-cli helm) in most careers",
+      "metric": "helm_beats_ai_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "career_reckless_loses",
+      "text": "career: a reckless founder loses (its company goes bust, or the career is lost: no company and too little to found one, removed by the board or taken over) in most careers",
+      "metric": "career_lost_or_bust_share",
+      "value": null,
+      "result": "n/a"
+    },
+    {
+      "id": "plants_change_hands",
+      "text": "at least one plant changes hands a decade for every ten companies (median, every route: auction, listing, direct sale)",
+      "metric": "plants_changing_hands_per_decade_per_ten_firms_median",
+      "value": 26.29032258064516,
+      "result": "pass"
+    },
+    {
+      "id": "mergers",
+      "text": "a company is folded into its 90 percent owner in most careers",
+      "metric": "careers_with_merger_share",
+      "value": 1.0,
+      "result": "pass"
+    }
+  ],
+  "errors": []
+}

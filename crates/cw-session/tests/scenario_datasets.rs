@@ -175,18 +175,20 @@ fn great_lakes_dataset_and_worlds_are_unchanged() {
     // They moved again when idle capacity netted off the room to build came to count only what
     // sellers could run with the staff and inputs they had, and when a service plant whose buyers
     // took all it made began to raise its plan instead of settling at its sales plus a tenth.
+    // They moved again in 2.2 when rivals gained the defensive poison pill: a rival facing a
+    // disclosed campaign in a 52-week guided run adopts one, changing the world from that week.
     let pins = [
         (
             1u64,
-            "dab2d00e6ebc48c5d1e1a064f03ada7861b1e659e8ee12aa873cf990e14e2428",
+            "fe9f29570801dd624e03b7cf4637a2e1839b815603a40bd70a15013f9c0fd3a8",
         ),
         (
             2,
-            "a330b01b5a3659cb1f5ca72a725da34579a319b030facf433827d17ce09fdc78",
+            "9a298183d16d66adccc813133cb86b3bacd08fa229325aaf53c398fc75692253",
         ),
         (
             3,
-            "c7dc5c68cf7662073e89f02b13bcedd05eed38b0e391b46ad5bf7f0464529164",
+            "d94162c7edb2a519cd481cf7ef078ea385ab099c4e39848b7edbfb3afc27812d",
         ),
     ];
     for (seed, hash) in pins {

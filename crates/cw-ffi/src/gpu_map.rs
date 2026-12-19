@@ -84,6 +84,9 @@ pub struct PlantIn {
     pub utilisation_bps: i32,
     #[serde(default)]
     pub progress_bps: i32,
+    /// Running but bottlenecked or losing money: the map draws a warning beacon.
+    #[serde(default)]
+    pub bottleneck: bool,
 }
 
 impl From<&MapPlantDto> for PlantIn {
@@ -97,6 +100,7 @@ impl From<&MapPlantDto> for PlantIn {
             status: p.status.clone(),
             utilisation_bps: p.utilisation_bps,
             progress_bps: p.progress_bps,
+            bottleneck: p.bottleneck,
         }
     }
 }
@@ -129,6 +133,8 @@ pub fn sites_of(plants: &[PlantIn]) -> Vec<PlantSite> {
                 SiteStatus::Site
             } else if mothballed == items.len() {
                 SiteStatus::Mothballed
+            } else if items.iter().any(|p| p.bottleneck) {
+                SiteStatus::Warning
             } else {
                 SiteStatus::Running
             };
@@ -1096,6 +1102,7 @@ mod tests {
             status: status.into(),
             utilisation_bps: 0,
             progress_bps: 0,
+            bottleneck: false,
         }
     }
 

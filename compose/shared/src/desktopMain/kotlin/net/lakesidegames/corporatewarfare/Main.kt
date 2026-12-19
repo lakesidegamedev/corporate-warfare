@@ -163,6 +163,7 @@ fun main() {
 
 private fun game() = application {
     Images.decode = { bytes -> org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap() }
+    Sound.host = DesktopSoundHost
     GpuMapHost.opener = ::openDesktopGpuMap
     // Load's Export and Import use the system file dialog.
     SaveTransfer.chooseExport = { suggested ->

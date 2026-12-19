@@ -2,9 +2,11 @@ package net.lakesidegames.corporatewarfare
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -36,7 +38,7 @@ object ExplainTiming {
  * wrapper is a plain Box, so a weight or width goes on [modifier].
  */
 @Composable
-fun Explain(text: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Explain(text: String?, modifier: Modifier = Modifier, tapToShow: Boolean = true, content: @Composable () -> Unit) {
     if (text.isNullOrBlank()) {
         Box(modifier) { content() }
         return
@@ -48,7 +50,7 @@ fun Explain(text: String?, modifier: Modifier = Modifier, content: @Composable (
         if (hovered) delay(ExplainTiming.delayMs)
         shown = hovered
     }
-    Box(modifier.hoverable(source)) {
+    Box(modifier.hoverable(source).then(if (tapToShow) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { shown = !shown }) } else Modifier)) {
         content()
         if (shown) {
             Popup(alignment = Alignment.BottomStart, offset = IntOffset(0, 8), properties = PopupProperties(focusable = false)) {
@@ -158,6 +160,19 @@ object Words {
                 add(listOf("overheads"), "Rent, upkeep, marketing and the other costs of running the company.")
         add(listOf("depreciation"), "Wear on plants, spread across the weeks.")
         add(listOf("interest"), "Interest paid minus interest earned.")
+        // Plain-English micro-glosses for the concepts new players ask about most.
+        add(listOf("division vs plant"), "A division is a line of business in one region, such as bus parts around Detroit. A plant is one physical site inside it. One division can run several plants, and each plant adds blocks of capacity.")
+        add(listOf("plant"), "One physical site you run. Its blocks of capacity make the goods your divisions sell, and it takes weeks to build.")
+        add(listOf("cash vs profit"), "Profit is what you earned this period on paper: sales minus costs, interest and tax. Cash is what is in the bank now. They differ because plants, stock and unpaid bills tie money up, so a profitable week can still drain cash.")
+        add(listOf("load"), "One standard lot of a good or freight shipment. Prices and stock are quoted per load, so a load is the unit a plant makes and a buyer takes.")
+        add(listOf("room to build"), "How much more demand a region has than local plants supply, shown by what it has to import. Positive room means a new local plant has buyers waiting.")
+        add(listOf("payback weeks"), "How many weeks of extra profit it takes to earn back the money a move costs up front. Fewer weeks means the money comes back sooner.")
+        add(listOf("transfer price"), "The price one of your plants charges another company you control for an input. It moves profit between the two on paper, but both belong to you, so it changes tax and minority shareholders, not your group's total cash.")
+        add(listOf("escrow"), "Money held by a neutral third party until a deal's conditions are met. Until it is released it is not spendable cash for either side.")
+        add(listOf("voting control vs ownership"), "Ownership is how many shares you hold: your share of value and dividends. Voting control is how many votes those shares and allies carry. You can own under half and still control the company.")
+        add(listOf("raid grace"), "New companies get 26 weeks before rivals may raid them, so there is time to build a first plant and a defence. The weeks left are shown with any raid warning.")
+        add(listOf("debt coverage"), "Operating profit divided by the interest and repayments due: how many times over the company can cover its debts from trading. Below 1 means it needs cash from somewhere else.")
+        add(listOf("arrears"), "Payments that are past due, such as wages or debt service you could not pay on time. Arrears start the grace clock and freeze payouts until they are cleared.")
     }
 
     /** The note for a figure's label, or null when there is none. A "Profit, 5 wk" style label counts as Profit. */

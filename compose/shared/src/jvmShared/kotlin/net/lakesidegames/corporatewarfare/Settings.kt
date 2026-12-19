@@ -100,6 +100,11 @@ class AppSettings(private val file: File) : ViewPrefs {
     var showBriefEachWeek by mutableStateOf(props.getProperty("showBriefEachWeek")?.toBoolean() ?: false); private set
     /** Desktop: use the 1.x page layout instead of the 2.0 layout (kept for 2.0 only). */
     var classicLayout by mutableStateOf(props.getProperty("classicLayout")?.toBoolean() ?: false); private set
+    /** Sound settings: master switch, effects, ambience, and muting while the app is in the background. */
+    var soundMaster by mutableStateOf(props.getProperty("soundMaster")?.toBoolean() ?: true); private set
+    var soundEffects by mutableStateOf(props.getProperty("soundEffects")?.toBoolean() ?: true); private set
+    var soundAmbience by mutableStateOf(props.getProperty("soundAmbience")?.toBoolean() ?: false); private set
+    var muteOnBackground by mutableStateOf(props.getProperty("muteOnBackground")?.toBoolean() ?: true); private set
     /** The brief panel at the top of the CEO Office is folded away. */
     var briefCollapsed by mutableStateOf(props.getProperty("briefCollapsed")?.toBoolean() ?: false); private set
     /** Pages with the map docked beside them, and how much of the width the map takes (0.2 to 0.8), per page id. */
@@ -182,6 +187,10 @@ class AppSettings(private val file: File) : ViewPrefs {
     fun choosePauseOnWarnings(value: Boolean) { pauseOnWarnings = value; store() }
     fun chooseShowBriefEachWeek(value: Boolean) { showBriefEachWeek = value; store() }
     fun chooseClassicLayout(value: Boolean) { classicLayout = value; store() }
+    fun chooseSoundMaster(value: Boolean) { soundMaster = value; store(); Sound.refresh() }
+    fun chooseSoundEffects(value: Boolean) { soundEffects = value; store(); Sound.refresh() }
+    fun chooseSoundAmbience(value: Boolean) { soundAmbience = value; store(); Sound.refresh() }
+    fun chooseMuteOnBackground(value: Boolean) { muteOnBackground = value; store(); Sound.refresh() }
     fun chooseBriefCollapsed(value: Boolean) { briefCollapsed = value; store() }
     /** Dock the map beside a page with the given share of the width, or undock it with null. */
     fun chooseDock(pageId: String, share: Float?) {
@@ -201,6 +210,7 @@ class AppSettings(private val file: File) : ViewPrefs {
                 windowMode = WindowMode.Windowed; resolution = 1600 to 900
             }
             SettingsSection.Interface -> { uiScale = 1f; classicLayout = false }
+            SettingsSection.Sound -> { soundMaster = true; soundEffects = true; soundAmbience = false; muteOnBackground = true; Sound.refresh() }
             SettingsSection.Data -> analytics = true
             SettingsSection.Updates -> { autoUpdate = true; updateChannel = UpdateChannel.build }
             SettingsSection.Keys -> KeyBindings.reset()
@@ -253,6 +263,10 @@ class AppSettings(private val file: File) : ViewPrefs {
         props.setProperty("pauseOnWarnings", pauseOnWarnings.toString())
         props.setProperty("showBriefEachWeek", showBriefEachWeek.toString())
         props.setProperty("classicLayout", classicLayout.toString())
+        props.setProperty("soundMaster", soundMaster.toString())
+        props.setProperty("soundEffects", soundEffects.toString())
+        props.setProperty("soundAmbience", soundAmbience.toString())
+        props.setProperty("muteOnBackground", muteOnBackground.toString())
         props.setProperty("briefCollapsed", briefCollapsed.toString())
         props.stringPropertyNames().filter { it.startsWith("dock.") }.forEach { props.remove(it) }
         docks.forEach { (id, share) -> props.setProperty("dock.$id", share.toString()) }
@@ -303,9 +317,9 @@ class AppSettings(private val file: File) : ViewPrefs {
         enumValues<T>().firstOrNull { it.name == name } ?: fallback
 }
 
-/** The sections of Settings, down the side. There is no Sound section: the game has no sound yet. */
+/** The sections of Settings, down the side. */
 enum class SettingsSection(val title: String, val resettable: Boolean) {
-    Game("Game", true), Graphics("Graphics", true), Interface("Interface", true), Keys("Controls and keys", true),
+    Game("Game", true), Graphics("Graphics", true), Interface("Interface", true), Sound("Sound", true), Keys("Controls and keys", true),
     Data("Data and privacy", true), Updates("Updates", true), About("About", false),
 }
 
@@ -538,8 +552,8 @@ private fun settingRows(store: GameStore, settings: AppSettings, desktop: Boolea
     }
     rows += SettingRow(
         SettingsSection.Game, "Tutorial",
-        if (Tutorial.finished) "Finished. Start over to see its eight steps again." else "${Tutorial.active.count { it.id in Tutorial.done }} of ${Tutorial.active.size} steps done. Start over to see them from the first.",
-        "guide help",
+        if (Tutorial.finished) "Finished. Start over to see its ${Tutorial.active.size} steps again." else "${Tutorial.active.count { it.id in Tutorial.done }} of ${Tutorial.active.size} steps done. Start over to see them from the first.",
+        "guide help skip restart",
     ) { MenuBarButton("Start over") { Tutorial.restart() } }
     if (onSetupAgain != null) rows += SettingRow(SettingsSection.Game, "First-run setup", "Test the graphics again and go through updates, data and the tutorial.", "wizard welcome") {
         MenuBarButton("Set up again", onClick = onSetupAgain)
@@ -579,6 +593,19 @@ private fun settingRows(store: GameStore, settings: AppSettings, desktop: Boolea
         if (desktop) "The page layout from version 1. Kept for this release only, then removed." else "The five tabs from version 1. Kept for this release only, then removed.",
         "old 1.x",
     ) { OnOff(settings.classicLayout) { settings.chooseClassicLayout(it) } }
+
+    rows += SettingRow(SettingsSection.Sound, "Sound", "All sound and haptics. Turn it off to play in silence.", "audio mute silence volume") {
+        OnOff(settings.soundMaster) { settings.chooseSoundMaster(it) }
+    }
+    rows += SettingRow(SettingsSection.Sound, "UI and effects", "Soft cues for advancing a week, building, deals, letters and urgent alerts.", "effects sfx click chime haptic vibration") {
+        OnOff(settings.soundEffects) { settings.chooseSoundEffects(it) }
+    }
+    rows += SettingRow(SettingsSection.Sound, "Ambience", "A very quiet industrial and map atmosphere. It never covers the sound of a decision.", "background ambient loop atmosphere") {
+        OnOff(settings.soundAmbience) { settings.chooseSoundAmbience(it) }
+    }
+    rows += SettingRow(SettingsSection.Sound, "Mute in the background", "Stop sound when the game is not the front app on your phone or tablet.", "pause background phone") {
+        OnOff(settings.muteOnBackground) { settings.chooseMuteOnBackground(it) }
+    }
 
     listOf(
         "Esc" to "Close the open screen, or open the game menu", "Ctrl K" to "Find a place, a good, a company, a view or an action",

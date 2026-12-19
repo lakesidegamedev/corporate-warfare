@@ -374,9 +374,9 @@ private fun ScenarioCard(
 
 private enum class Mode(val title: String, val note: String, val guided: Boolean, val fiveYear: Boolean) {
     Guided("Take over a company", "You run 60 percent of an established company from day one, with the walkthrough.", true, false),
-    Founder("Found your own", "Cash and no company. Pick a region and a strategy and build from nothing.", false, false),
+    Founder("Found your own", "Start small and learn step by step with the walkthrough. Recommended for your first game: pick a region and a strategy and build from nothing.", false, false),
     Scored("Five-year score", "Take over a company and be scored at the end of year five. You can play on after.", true, true),
-    Helm("At the helm", "Buy control of one of three established companies, shown below with their price.", false, false),
+    Helm("At the helm", "Take over a mid-size firm with existing plants, rivals and debt. Pick one of three established companies, shown below with the price of control.", false, false),
 }
 
 private enum class Level(val key: String, val title: String, val rivals: String) {

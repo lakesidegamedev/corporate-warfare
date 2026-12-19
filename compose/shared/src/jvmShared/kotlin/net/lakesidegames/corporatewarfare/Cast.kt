@@ -145,7 +145,12 @@ fun DossierBody(d: DossierDto, currency: String = "") {
             Text(ceo.background, color = Palette.secondary, fontSize = 12.sp)
         }
         RivalExecutives(d.executives, currency)
-        LikelyNextMove(d.likelyNext)
+        if (d.outlook.isNotEmpty()) {
+            Eyebrow("Strategic outlook")
+            Text(d.outlook, color = Palette.primaryText, fontSize = 12.sp, lineHeight = 16.sp)
+        } else {
+            LikelyNextMove(d.likelyNext)
+        }
         DisclosedStakes(d.stakes)
         d.grudges.forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -66,6 +66,8 @@ pub struct DossierDto {
     pub stakes: Vec<crate::plans::StakeDto>,
     /// What this rival is likely to do next, from its filed stakes and the public record only.
     pub likely_next: Option<String>,
+    /// A two or three sentence strategic outlook from the public record, temperament and open ties.
+    pub outlook: String,
 }
 
 pub fn person_dto(ds: &Dataset, p: u8) -> Option<PersonDto> {
@@ -316,6 +318,7 @@ pub fn dossier(session: &Session, firm: u64) -> Option<DossierDto> {
         executives: crate::executives::posts(world, handle, true),
         stakes: crate::plans::stakes(world, handle),
         likely_next: crate::plans::likely_next(world, handle),
+        outlook: cw_sim::economy::plans::strategic_outlook(world, &session.dataset, handle),
         firm_name: entity.name.clone(),
         ceo_weeks: if ceo.is_some() {
             world.tick.0.saturating_sub(since)

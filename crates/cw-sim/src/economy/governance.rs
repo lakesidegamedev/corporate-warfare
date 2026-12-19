@@ -6,12 +6,280 @@
 //! the status quo. Owning a minority stake never grants a firm's cash.
 
 use cw_core::calendar::Tick;
+use cw_core::error::{AuthorityReason, DomainError, DomainResult, EntityKind};
 use cw_core::ids::Handle;
+use cw_core::ledger::{Account, Txn};
 use cw_core::money::Cents;
 use cw_core::money::allocate_cents;
 use cw_data::Dataset;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 use crate::state::{BOARD_SEATS, BoardVote, CeoRef, Firm, HolderId, ShareBook, World};
+
+/// A poison pill (shareholder rights plan) triggers when a holder outside control reaches this
+/// share of the votes, in basis points (10 percent).
+pub const POISON_THRESHOLD_BPS: i32 = 1_000;
+/// New shares issued to every other holder when the pill triggers, as basis points of eligible
+/// votes (15 percent), diluting the hostile holder without taking its cash.
+pub const POISON_DILUTION_BPS: i32 = 1_500;
+/// How long an adopted pill stays in force, in weeks.
+pub const POISON_WEEKS: u32 = 52;
+/// Reputation cost of adopting a pill, in basis points.
+pub const POISON_REPUTATION_COST_BPS: i32 = 300;
+/// Legal and advisory fee paid when a board adopts a pill, in cents.
+pub const POISON_ADOPT_FEE_CENTS: i64 = 250_000;
+
+/// One company's adopted rights plan.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PoisonPill {
+    pub adopted_week: u32,
+    pub expires_week: u32,
+    pub threshold_bps: i32,
+    pub dilution_bps: i32,
+    /// The week the plan triggered and diluted a hostile holder, if it did.
+    pub triggered_week: Option<u32>,
+    /// The holder whose stake triggered the plan.
+    pub trigger_holder: Option<HolderId>,
+    /// Holdings when the plan was adopted. A holder already above the threshold is only
+    /// triggered by a disclosed hostile plan or tender, not by sitting still.
+    #[serde(default)]
+    pub baseline: BTreeMap<HolderId, i64>,
+}
+
+impl PoisonPill {
+    pub fn active(&self, week: u32) -> bool {
+        self.triggered_week.is_none() && week < self.expires_week
+    }
+
+    pub fn weeks_left(&self, week: u32) -> u32 {
+        self.expires_week.saturating_sub(week)
+    }
+}
+
+/// Poison pills by firm. Outside the postcard payload like the other 2.0 states, folded into the
+/// hash while not empty, saved in its own `PILL` trailer. A save without it has no pills.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PoisonPillState {
+    pub pills: BTreeMap<Handle, PoisonPill>,
+}
+
+impl PoisonPillState {
+    pub fn is_empty(&self) -> bool {
+        self.pills.is_empty()
+    }
+
+    pub fn get(&self, firm: Handle) -> Option<&PoisonPill> {
+        self.pills.get(&firm)
+    }
+
+    pub fn active(&self, firm: Handle, week: u32) -> Option<&PoisonPill> {
+        self.pills.get(&firm).filter(|pill| pill.active(week))
+    }
+}
+
+/// Adopt a poison pill: needs board authority, pays a legal fee and costs reputation. One active
+/// pill per company; a new one can be adopted after the old one expires or triggers.
+pub fn adopt_poison_pill(world: &mut World, actor: u64, firm: Handle) -> DomainResult<()> {
+    let Some(entity) = world.firms.get(firm) else {
+        return Err(DomainError::InvalidEntity {
+            handle: firm.0,
+            kind: EntityKind::Firm,
+        });
+    };
+    if !entity.status.can_trade() {
+        return Err(DomainError::SolvencyRestriction {
+            entity: firm.0,
+            reason: cw_core::error::SolvencyReason::PastDue,
+        });
+    }
+    if world.poison_pills.active(firm, world.tick.0).is_some() {
+        return Err(DomainError::WrongPhase {
+            expected: "no active poison pill",
+            actual: "poison pill active",
+        });
+    }
+    if !large_action_authorised(world, firm) {
+        return Err(DomainError::NoAuthority {
+            actor,
+            reason: AuthorityReason::BoardApprovalRequired,
+        });
+    }
+    let cash = entity.book.cash();
+    if cash < POISON_ADOPT_FEE_CENTS {
+        return Err(DomainError::InsufficientCash {
+            entity: firm.0,
+            required: POISON_ADOPT_FEE_CENTS,
+            available: cash,
+        });
+    }
+    let tick = world.tick;
+    let baseline: BTreeMap<HolderId, i64> = entity
+        .shares
+        .holders
+        .iter()
+        .map(|(holder, lot)| (*holder, lot.qty))
+        .collect();
+    if let Some(entity) = world.firms.get_mut(firm) {
+        let _ = entity.book.commit(
+            tick,
+            Txn::new()
+                .credit(Account::Cash, POISON_ADOPT_FEE_CENTS, "poison pill")
+                .debit(
+                    Account::OperatingExpense,
+                    POISON_ADOPT_FEE_CENTS,
+                    "poison pill",
+                ),
+        );
+        entity.reputation_bps = entity
+            .reputation_bps
+            .saturating_sub(POISON_REPUTATION_COST_BPS)
+            .max(0);
+    }
+    let _ = world.outside.legal_services_book.commit(
+        tick,
+        Txn::new()
+            .debit(Account::Cash, POISON_ADOPT_FEE_CENTS, "poison pill fee")
+            .credit(Account::Revenue, POISON_ADOPT_FEE_CENTS, "poison pill fee"),
+    );
+    world.poison_pills.pills.insert(
+        firm,
+        PoisonPill {
+            adopted_week: world.tick.0,
+            expires_week: world.tick.0 + POISON_WEEKS,
+            threshold_bps: POISON_THRESHOLD_BPS,
+            dilution_bps: POISON_DILUTION_BPS,
+            triggered_week: None,
+            trigger_holder: None,
+            baseline,
+        },
+    );
+    Ok(())
+}
+
+/// Whether a firm should adopt a defensive poison pill this week: no active plan, board
+/// authority and cash for the fee, and a disclosed hostile campaign or open hostile bid against
+/// it. Pure and deterministic; the AI turns this into an ordinary command.
+pub fn should_adopt_poison_pill(world: &World, firm: Handle) -> bool {
+    let Some(entity) = world.firms.get(firm) else {
+        return false;
+    };
+    if !entity.status.can_trade()
+        || entity.book.cash() < POISON_ADOPT_FEE_CENTS
+        || world.poison_pills.active(firm, world.tick.0).is_some()
+        || !large_action_authorised(world, firm)
+    {
+        return false;
+    }
+    let campaign = world.plans.plans_against(firm).any(|plan| {
+        plan.disclosed.is_some()
+            && plan.stage != crate::economy::plans::Stage::SellingOut
+            && plan.stake_bps >= crate::economy::plans::DISCLOSE_BPS
+    });
+    let tender = world
+        .deals
+        .iter()
+        .any(|(_, deal)| deal.target == firm && deal.hostile && !deal.state.terminal());
+    campaign || tender
+}
+
+/// Weekly poison pill expiry and trigger. A holder outside control reaching the threshold is
+/// diluted by new shares issued to every other holder in proportion to their holdings, and the
+/// plan is spent. Deterministic and conserving: no cash moves and the issued count matches the
+/// new lots.
+fn weekly_poison_pills(world: &mut World) {
+    let now = world.tick.0;
+    let handles: Vec<Handle> = world.poison_pills.pills.keys().copied().collect();
+    for firm in handles {
+        let Some(pill) = world.poison_pills.pills.get(&firm).cloned() else {
+            continue;
+        };
+        if now >= pill.expires_week {
+            world.poison_pills.pills.remove(&firm);
+            continue;
+        }
+        if pill.triggered_week.is_some() {
+            continue;
+        }
+        let Some(entity) = world.firms.get(firm) else {
+            world.poison_pills.pills.remove(&firm);
+            continue;
+        };
+        if !entity.status.can_trade() {
+            continue;
+        }
+        let eligible = entity.shares.eligible_votes();
+        if eligible <= 0 {
+            continue;
+        }
+        let controller = entity.shares.controller();
+        let mut trigger: Option<(HolderId, i64)> = None;
+        for (holder, lot) in &entity.shares.holders {
+            if holder.is_treasury() || Some(*holder) == controller || lot.qty <= 0 {
+                continue;
+            }
+            let bps = (lot.qty as i128 * 10_000 / eligible as i128) as i32;
+            if bps < pill.threshold_bps {
+                continue;
+            }
+            let planned = world.plans.plans_against(firm).any(|plan| {
+                plan.disclosed.is_some()
+                    && plan.stage != crate::economy::plans::Stage::SellingOut
+                    && plan.stake_bps >= pill.threshold_bps
+                    && HolderId::Firm(plan.raider) == *holder
+            });
+            let tender = world.deals.iter().any(|(_, deal)| {
+                deal.target == firm
+                    && deal.hostile
+                    && !deal.state.terminal()
+                    && HolderId::Firm(deal.buyer) == *holder
+            });
+            let crossed = lot.qty > pill.baseline.get(holder).copied().unwrap_or(0);
+            if !(planned || tender || crossed) {
+                continue;
+            }
+            if trigger.map(|(_, qty)| lot.qty > qty).unwrap_or(true) {
+                trigger = Some((*holder, lot.qty));
+            }
+        }
+        let Some((hostile, _)) = trigger else {
+            continue;
+        };
+        let others: Vec<(HolderId, i64)> = entity
+            .shares
+            .holders
+            .iter()
+            .filter(|(holder, lot)| **holder != hostile && !holder.is_treasury() && lot.qty > 0)
+            .map(|(holder, lot)| (*holder, lot.qty))
+            .collect();
+        if others.is_empty() {
+            continue;
+        }
+        let new_shares = ((eligible as i128) * (pill.dilution_bps as i128) / 10_000) as i64;
+        if new_shares <= 0 {
+            continue;
+        }
+        let weights: Vec<(u64, i64)> = others
+            .iter()
+            .enumerate()
+            .map(|(index, (_, qty))| (index as u64, *qty))
+            .collect();
+        let parts = allocate_cents(Cents(new_shares), &weights);
+        if let Some(entity) = world.firms.get_mut(firm) {
+            for (index, (holder, _)) in others.iter().enumerate() {
+                let add = parts[index].1.0;
+                if add > 0 {
+                    entity.shares.add(*holder, add, 0);
+                }
+            }
+            entity.shares.issued += new_shares;
+        }
+        if let Some(stored) = world.poison_pills.pills.get_mut(&firm) {
+            stored.triggered_week = Some(now);
+            stored.trigger_holder = Some(hostile);
+        }
+    }
+}
 
 /// Apportion the five seats by largest-remainder voting share.
 pub fn apportion_seats(shares: &ShareBook) -> [Option<HolderId>; BOARD_SEATS] {
@@ -48,6 +316,7 @@ pub fn apportion_seats(shares: &ShareBook) -> [Option<HolderId>; BOARD_SEATS] {
 /// Weekly governance: apportion seats at meetings and resolve due votes.
 pub fn weekly(world: &mut World, dataset: &Dataset) {
     let _ = dataset;
+    weekly_poison_pills(world);
     let handles: Vec<Handle> = world.firms.iter().map(|(handle, _)| handle).collect();
     for handle in handles {
         let due_meeting = world

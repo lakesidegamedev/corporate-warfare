@@ -141,7 +141,12 @@ struct DossierBody: View {
                 }
             }
             RivalExecutivesList(posts: dossier.executives, currency: currency)
-            LikelyNextMove(text: dossier.likelyNext)
+            if !dossier.outlook.isEmpty {
+                Eyebrow(text: "Strategic outlook")
+                Text(dossier.outlook).font(.caption).foregroundStyle(Theme.primaryText)
+            } else {
+                LikelyNextMove(text: dossier.likelyNext)
+            }
             DisclosedStakes(stakes: dossier.stakes)
             RaidMarketsList(firm: dossier.firm)
             if !dossier.moves.isEmpty {

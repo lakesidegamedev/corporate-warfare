@@ -34,8 +34,11 @@ import uniffi.cw_ffi.RivalMoveFeedDto
 import uniffi.cw_ffi.RivalSummaryDto
 import uniffi.cw_ffi.RivalTagDto
 import uniffi.cw_ffi.MapDivisionDto
+import uniffi.cw_ffi.NextActionCardDto
+import uniffi.cw_ffi.NextActionsDto
 import uniffi.cw_ffi.StockDto
 import uniffi.cw_ffi.StrategyDto
+import uniffi.cw_ffi.TakeoverDefenseDto
 import uniffi.cw_ffi.EventDto
 import uniffi.cw_ffi.FacilityDto
 import uniffi.cw_ffi.FinanceDto
@@ -195,6 +198,15 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
     var research by mutableStateOf<uniffi.cw_ffi.ResearchDto?>(null); private set
     /** What the CFO says is costing the selected company money, biggest first. Empty when it is fine. */
     var cfoAdvice by mutableStateOf<List<uniffi.cw_ffi.CfoAdviceDto>>(emptyList()); private set
+    /** The takeover defense dashboard for the selected company: control, cash headroom, pill, threat and white knights. */
+    var defense by mutableStateOf<TakeoverDefenseDto?>(null); private set
+    /** The prioritized "what now?" cards for the selected company, at most three, or the quiet reassurance. */
+    var nextActions by mutableStateOf<NextActionsDto?>(null); private set
+    /** The Next Move sheet is on screen, so the cards are kept current after every command. */
+    var nextActionsOpen: Boolean = false
+    private var nextActionsStamp = -1L
+    private var nextActionsFirm: ULong? = null
+    private var heardUnread = -1
     var marketRegion by mutableStateOf<String?>(null)
     var marketRows by mutableStateOf<List<MarketRow>>(emptyList()); private set
 
@@ -334,6 +346,13 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
 
     fun advance() = perform { step() }
 
+    /** Advance several weeks at once, stopping at the first pause that needs an answer. */
+    fun advanceWeeks(weeks: Int) = perform {
+        repeat(weeks.coerceIn(1, 16)) {
+            if (overview?.pause == null) step()
+        }
+    }
+
     /** Read everything again from the engine, for tests that drive the engine handle directly. */
     fun refresh() = perform { reload() }
 
@@ -354,6 +373,11 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
         brief = null
         briefWeek = -1
         score = null
+        nextActions = null
+        nextActionsStamp = -1L
+        nextActionsFirm = null
+        defense = null
+        heardUnread = -1
         resultSeenFor = null
         ready = false
         overview = null
@@ -421,6 +445,8 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
         }
         status = "Advanced to week ${result.finalWeek}."
         reload()
+        if (!running || speed <= 1) Sound.sfx("week_tick")
+        if (overview?.pauseInfo != null) Sound.feedback("alert", "heavy")
         if ((overview?.tick ?: 0u) % 4u == 0u) save()
         val week = overview?.tick ?: 0u
         val sink = snapshotSink
@@ -643,6 +669,7 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
             }
             if (receipt.accepted) {
                 Tutorial.sent(json.substringAfter("{\"").substringBefore("\""))
+                Sound.command(json)
                 reload()
                 onResult(true, "Done.")
             } else {
@@ -680,6 +707,7 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
                 reload()
                 return@perform
             }
+            Sound.command(json)
         }
         error = null
         status = "Done: ${advice.actionLabel.lowercase()}."
@@ -693,6 +721,7 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
             error = null
             status = done
             Tutorial.sent(json.substringAfter("{\"").substringBefore("\""))
+            Sound.command(json)
         } else {
             error = Messages.rejection(receipt.errorKey ?: "error.internal_fault", receipt.errorDetail ?: "")
         }
@@ -784,6 +813,8 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
                 handle.mapPlants(),
                 firm?.let { handle.cfoAdvice(it) } ?: emptyList<uniffi.cw_ffi.CfoAdviceDto>(),
                 handle.letters(if (overviewNow.tick > 8u) overviewNow.tick - 8u else 1u),
+                firm?.let { handle.nextActions(it) },
+                firm?.let { handle.takeoverDefense(it) },
             )
         }.let { parts ->
             @Suppress("UNCHECKED_CAST")
@@ -818,15 +849,44 @@ class GameStore(private val saveDir: File, private val scope: CoroutineScope) {
                 rivalFeed = parts[23] as List<RivalMoveFeedDto>
                 mapPlants = parts[24] as List<MapPlantDto>
                 cfoAdvice = parts[25] as List<uniffi.cw_ffi.CfoAdviceDto>
-                letters = parts[26] as List<uniffi.cw_ffi.LetterDto>
+                val lettersNow = parts[26] as List<uniffi.cw_ffi.LetterDto>
+                letters = lettersNow
+                val unreadNow = lettersNow.count { !it.read }
+                if (heardUnread >= 0 && unreadNow > heardUnread) Sound.sfx("paper")
+                heardUnread = unreadNow
+                nextActions = parts[27] as NextActionsDto?
+                defense = parts[28] as TakeoverDefenseDto?
             }
         }
         loadMarkets()
         loadHall()
         loadBrief()
+        loadNextActions()
         loadExecutives()
         loadPolitics()
     }
+
+    /**
+     * The Next Move cards are read once per week and once per changed command, never more often
+     * while time runs fast; the sheet reads them fresh whenever it opens.
+     */
+    private suspend fun loadNextActions(force: Boolean = false) {
+        val handle = session ?: return
+        val firm = selectedFirm
+        val now = overview ?: return
+        if (firm == null) { nextActions = null; return }
+        val stamp = now.revision.toLong() * 7 + now.tick.toLong()
+        val fast = running && speed > 1
+        val due = force || nextActionsFirm != firm || (nextActionsStamp != stamp && (nextActionsOpen || !fast))
+        if (!due) return
+        nextActionsStamp = stamp
+        nextActionsFirm = firm
+        val dto = withContext(engine) { handle.nextActions(firm) }
+        if (session === handle) nextActions = dto
+    }
+
+    /** Read the Next Move cards now, for the strip and the advisor sheet. */
+    fun refreshNextActions() { scope.launch { loadNextActions(force = true) } }
 
     /**
      * The brief is read only when it can be seen. It is read again after a command changes the

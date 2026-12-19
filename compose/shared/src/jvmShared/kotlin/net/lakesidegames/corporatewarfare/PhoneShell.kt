@@ -56,6 +56,8 @@ class PhoneNav {
     /** An action opened with its fields filled in, or all actions. */
     var action by mutableStateOf<Pair<String, Map<String, String>>?>(null)
     var allActions by mutableStateOf(false)
+    /** The ranked 3-card "What now?" advisor sheet. */
+    var advisor by mutableStateOf(false)
     /** Detail panes of the open place: shown as a page of their own when a row is tapped. */
     val panes = PhonePanes()
 
@@ -70,8 +72,8 @@ class PhoneNav {
     }
 
     fun goTab(t: PhoneTab) { closeSheets(); panes.open = false; tab = t; place = null }
-    fun closeSheets() { alerts = false; find = false; pulled = false; action = null; allActions = false }
-    val sheetOpen: Boolean get() = alerts || find || action != null || allActions
+    fun closeSheets() { alerts = false; find = false; pulled = false; action = null; allActions = false; advisor = false }
+    val sheetOpen: Boolean get() = alerts || find || action != null || allActions || advisor
 }
 
 /**
@@ -96,13 +98,10 @@ fun PhoneShell(store: GameStore, nav: PhoneNav, onSettings: () -> Unit, onMenu: 
     }
     LaunchedEffect(Tutorial.requestedPage) {
         val wanted = Tutorial.requestedPage ?: return@LaunchedEffect
-        when (wanted) {
-            "office" -> nav.open(Place.Overview)
-            "research" -> nav.open(Place.Research)
-            "markets" -> nav.open(Place.Economy)
-            "map" -> nav.open(Place.Regions)
-            "stats" -> nav.open(Place.Finance)
-            "actions" -> { nav.closeSheets(); nav.find = true }
+        when {
+            wanted == "actions" -> { nav.closeSheets(); nav.find = true }
+            wanted == "map" -> nav.goTab(PhoneTab.Map)
+            else -> placeForTutorialPage(wanted)?.let { nav.open(it) }
         }
         Tutorial.requestedPage = null
     }
@@ -111,8 +110,13 @@ fun PhoneShell(store: GameStore, nav: PhoneNav, onSettings: () -> Unit, onMenu: 
             PhoneStrip(store, nav)
             Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.stroke))
             if (nav.pulled) PhonePullDown(store, nav)
-            PauseBanner(store, Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), compact = true)
-            TutorialPanel(compact = true, modifier = Modifier.fillMaxWidth(), researchHint = store.research?.let { r -> store.selectedFirmDto?.let { Tutorial.researchHint(it.cashCents, r) } })
+            // At most one compact contextual banner above the body: a pause that needs an answer
+            // takes precedence over the tutorial step, so the map and tables keep their height.
+            if (store.overview?.pauseInfo != null) {
+                PauseBanner(store, Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), compact = true)
+            } else {
+                TutorialPanel(compact = true, modifier = Modifier.fillMaxWidth(), researchHint = store.research?.let { r -> store.selectedFirmDto?.let { Tutorial.researchHint(it.cashCents, r) } })
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalActions provides { cmd, preset -> nav.action = cmd to preset }, LocalPhonePanes provides nav.panes) {
                     PhoneBody(store, nav, onSettings, onMenu)
@@ -128,6 +132,7 @@ fun PhoneShell(store: GameStore, nav: PhoneNav, onSettings: () -> Unit, onMenu: 
             PhoneBar(store, nav)
         }
         DivisionDetailHost(store)
+        if (nav.advisor) NextMoveSheet(store, onOpenPlace = { p -> nav.closeSheets(); nav.open(p) }, onClose = { nav.advisor = false })
         if (nav.alerts) PhoneSheet("Alerts", { nav.alerts = false }) {
             AlertRail(store, Modifier.fillMaxSize(), onOpen = nav::open, onRival = { nav.leaguePick = it; nav.open(Place.League) }, onGood = { nav.goodsPick = it; nav.open(Place.Goods) }, sheet = true)
         }
@@ -164,21 +169,6 @@ private fun PhonePlace(store: GameStore, nav: PhoneNav, place: Place) {
         PhoneBackBar(place.title) { nav.place = null }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (place) {
-                Place.Office -> OfficeScreen(store) { page ->
-                    when (page) {
-                        "actions" -> nav.find = true
-                        "research" -> nav.open(Place.Research)
-                        "paper" -> nav.open(Place.Paper)
-                        "hall" -> nav.open(Place.Hall)
-                        "stats" -> nav.open(Place.Finance)
-                        "map" -> nav.goTab(PhoneTab.Map)
-                        "markets" -> nav.open(Place.Goods)
-                        "inbox" -> nav.open(Place.Inbox)
-                        "portfolio" -> nav.open(Place.Portfolio)
-                        else -> nav.open(Place.Overview)
-                    }
-                }
-                Place.Exchange -> MarketsScreen(store)
                 Place.Map -> MapScreen(store)
                 else -> PlaceContent(store, place, nav.leaguePick, { nav.leaguePick = it }, nav::open, { nav.leaguePick = it; nav.open(Place.League) }, nav.goodsPick)
             }
@@ -189,7 +179,7 @@ private fun PhonePlace(store: GameStore, nav: PhoneNav, place: Place) {
 @Composable
 private fun PhoneBackBar(title: String, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(36.dp).background(Palette.panelRaised).clickable(onClick = onBack).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().height(48.dp).background(Palette.panelRaised).clickable(onClick = onBack).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon("back", size = 16.dp, tint = Palette.gold, description = "Back")
@@ -203,11 +193,23 @@ private fun PhoneBackBar(title: String, onBack: () -> Unit) {
 /** A bar entry's places as a clean list, each with its key figure on the right. More also holds Settings and the game menu. */
 @Composable
 private fun PhoneList(store: GameStore, nav: PhoneNav, onSettings: () -> Unit, onMenu: () -> Unit) {
+    var expanded by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
         nav.tab.groups.forEach { group ->
             Text(group.uppercase(), color = Palette.gold, fontFamily = Pixel.font, fontSize = 11.sp, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp))
-            Place.entries.filter { it.group == group && it != Place.Map }.forEach { p ->
+            val places = Place.entries.filter { it.group == group && it != Place.Map }
+            places.filter { !it.secondary }.forEach { p ->
                 PhoneRow(p.title, phoneNote(p), phoneFigure(store, p)) { nav.open(p) }
+            }
+            val hidden = places.filter { it.secondary }
+            if (hidden.isNotEmpty()) {
+                val open = group in expanded
+                PhoneRow(if (open) "Fewer tools" else "More ${group.lowercase()} tools", "", null) {
+                    expanded = if (open) expanded - group else expanded + group
+                }
+                if (open) hidden.forEach { p ->
+                    PhoneRow(p.title, phoneNote(p), phoneFigure(store, p)) { nav.open(p) }
+                }
             }
         }
         if (nav.tab == PhoneTab.More) {
@@ -241,13 +243,11 @@ internal fun phoneNote(p: Place): String = when (p) {
     Place.Research -> "Levels and what the next one needs"
     Place.People -> "Board, executives, workforce"
     Place.Plants -> "Every site you run"
-    Place.Office -> "The 1.x office page"
     Place.Goods -> "Prices, supply and demand"
     Place.Openings -> "Where a new plant would pay"
     Place.Regions -> "Wages, labour, infrastructure"
     Place.Freight -> "Lanes, prices, reservations"
     Place.Auctions -> "Plants for sale and your listings"
-    Place.Exchange -> "Commodities and stocks, 1.x page"
     Place.Map -> ""
     Place.League -> "Every company ranked by value"
     Place.Raids -> "Attacks on markets, yours and theirs"
@@ -296,9 +296,11 @@ private fun PhoneStrip(store: GameStore, nav: PhoneNav) {
     val profit = o?.quarterNetIncomeCents ?: 0
     val weeks = o?.quarterWeeks?.toInt() ?: 0
     Column(Modifier.fillMaxWidth().background(Palette.panel).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             PhoneFigure("Cash", Format.compact(o?.firmCashCents ?: 0, cur), Palette.primaryText, Modifier.weight(1f)) { nav.open(Place.Finance) }
             PhoneFigure(if (weeks >= 13) "Profit, quarter" else "Profit, $weeks wk", Format.compact(profit, cur), if (profit >= 0) Palette.positive else Palette.negative, Modifier.weight(1.3f)) { nav.open(Place.Finance) }
+            val urgent = advisorUrgentCount(store)
+            StripIcon("flag", "What now?", urgent) { nav.closeSheets(); nav.advisor = true }
             StripIcon("search", "Find", 0) { nav.closeSheets(); nav.find = true }
             val needs = alertCount(store)
             StripIcon("alert", "Alerts", needs) { val on = !nav.alerts; nav.closeSheets(); nav.alerts = on }
@@ -321,14 +323,18 @@ private fun PhoneStrip(store: GameStore, nav: PhoneNav) {
 @Composable
 private fun PhoneFigure(label: String, value: String, tone: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 2.dp)) {
-        Text(label.uppercase(), color = Palette.secondary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label.uppercase(), color = Palette.secondary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(3.dp))
+            ExplainChip(Words.about(label))
+        }
         Text(value, color = tone, style = GridFigures, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 @Composable
 private fun StripIcon(icon: String, description: String, count: Int, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         PixelIcon(icon, size = 20.dp, tint = if (count > 0) Palette.warning else Palette.primaryText, description = description)
         if (count > 0) Text(
             if (count > 99) "99+" else "$count", color = Palette.ink, style = GridFigures, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,

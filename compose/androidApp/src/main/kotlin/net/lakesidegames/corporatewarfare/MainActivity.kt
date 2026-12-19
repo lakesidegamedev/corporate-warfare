@@ -12,9 +12,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.rememberCoroutineScope
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        Sound.background(false)
+    }
+
+    override fun onStop() {
+        Sound.background(true)
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Sound.host = AndroidSoundHost(this)
         // System back closes the open screen, step or overlay one level at a time; with nothing
         // open it leaves the app as usual.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {

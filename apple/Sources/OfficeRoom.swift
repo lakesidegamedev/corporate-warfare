@@ -475,6 +475,9 @@ struct OfficeRoomHost: View {
                 case .actions: CommandCenterView()
                 case .inbox: InboxView()
                 case .paper: PaperView()
+                case .career: CareerView()
+                case .raids: RaidsView()
+                case .openings: OpeningsView()
                 default: EmptyView()
                 }
             }

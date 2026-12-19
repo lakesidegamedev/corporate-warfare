@@ -179,6 +179,7 @@ fun FinanceScreen(store: GameStore) {
     val holders = own?.holders.orEmpty().map { HolderRow(it.holder, it.quantity, it.votesBps, it.costCents, own?.issued ?: 0, firm.markCents) }
     val chosen = debtRows.firstOrNull { it.key == loanPick }
     Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CashBridgePanel(store, cur)
         FigureLine(
             Triple("Cash", Format.compact(firm.cashCents, cur), Palette.primaryText),
             Triple("Equity", Format.compact(firm.equityCents, cur), Palette.primaryText),

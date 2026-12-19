@@ -298,6 +298,8 @@ fun WorldMapView(
 
     // The plant under the mouse (GPU map, desktop), and the rival firm whose dossier a click on its plant opened.
     var hover by remember { mutableStateOf<Offset?>(null) }
+    var hoverBuilding by remember { mutableStateOf<GpuBuilding?>(null) }
+    var hoverDetail by remember { mutableStateOf<uniffi.cw_ffi.DivisionDetailDto?>(null) }
     var rivalFirm by remember { mutableStateOf<ULong?>(null) }
     val gpuHover by rememberUpdatedState(gpu != null && gpuOn)
     // The renderer outlines the plant under the mouse and the one whose report is open.
@@ -315,6 +317,18 @@ fun WorldMapView(
         }
         withContext(Dispatchers.Default) { runCatching { session.update(gpuHighlightJson(hovered, selected)) } }
         (session.shown?.view ?: session.frameCamera)?.let { session.request(it, viewSize.width.toInt(), viewSize.height.toInt(), false) }
+        hoverBuilding = if (hovered >= 0) all.firstOrNull { it.id == hovered } else null
+    }
+    val hoverDivision = hoverBuilding?.let { b ->
+        if (b.player) store.divisions.firstOrNull { it.region == b.region && it.industry == b.industry } else null
+    }
+    LaunchedEffect(hoverDivision) {
+        hoverDetail = null
+        val d = hoverDivision ?: return@LaunchedEffect
+        hoverDetail = store.read { h ->
+            val firm = store.selectedFirm ?: return@read null
+            h.divisionDetail(firm, d.region, d.industry)
+        }
     }
     fun openPlant(b: GpuBuilding): Boolean {
         gpuPlantDivision(b, store.divisions)?.let { store.showDivision(it); return true }
@@ -356,6 +370,16 @@ fun WorldMapView(
     fun twoFingerZoomOut(centre: Offset) {
         val now = current() ?: return
         fly(now.zoomedAround(1.0 / 3.0, centre, viewSize, pitch), 15)
+    }
+    // Selecting a division from a table or board flies the docked map to its plant and outlines it.
+    LaunchedEffect(openDiv, gpu) {
+        val d = openDiv ?: return@LaunchedEffect
+        val session = gpu ?: return@LaunchedEffect
+        val b = session.buildings().firstOrNull {
+            it.player && it.region == d.region && it.industry == d.industry
+        } ?: return@LaunchedEffect
+        val start = current() ?: return@LaunchedEffect
+        fly(MapCamera(b.lon, b.lat, maxOf(start.zoom, MapCamera.MODEL_ZOOM), start.bearing), 22)
     }
     fun toggleGlobe() {
         val now = current() ?: return
@@ -527,14 +551,44 @@ fun WorldMapView(
                     drawGpuLabels(gpu, shown, map, store.mapPlants, store.mapDivisions, graphics, shown.widthKm, labelMeasurer, labelPlanner)
                     hover?.let { at ->
                         val b = gpuBuildingAt(gpu, shown, size.width.toInt(), size.height.toInt(), at.x, at.y) ?: return@let
-                        val firmName = store.mapPlants.firstOrNull { it.firm.toLong() == b.firm }?.firmName ?: "A company"
+                        val plants = store.mapPlants.filter { p ->
+                            p.region == b.region && p.industry == b.industry &&
+                                (b.player == p.player) && (b.player || b.firm == p.firm.toLong())
+                        }
+                        val division = if (b.player) hoverDivision else null
+                        val firmName = plants.firstOrNull()?.firmName
+                            ?: store.firms.firstOrNull { it.handle == b.firm?.toULong() }?.name
+                            ?: if (b.player) "You" else "A company"
+                        val owner = if (b.player) "You" else firmName
                         val industry = (b.industry ?: b.kind).replace('_', ' ').replaceFirstChar { it.uppercase() }
-                        val count = if (b.plants == 1) "1 plant" else "${b.plants} plants"
-                        val tip = measurer.measure("$firmName\n$industry, $count", TextStyle(color = Palette.primaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                        val count = b.plants.takeIf { it > 0 } ?: plants.size
+                        val plantWord = if (count == 1) "1 plant" else "$count plants"
+                        val util = if (plants.isNotEmpty()) plants.map { it.utilisationBps }.average() / 100.0 else null
+                        val currency = store.firms.firstOrNull { it.handle == b.firm?.toULong() }?.currency
+                            ?: store.selectedFirmDto?.currency.orEmpty()
+                        val warning = plants.any { it.bottleneck }
+                        val lines = buildList {
+                            add(owner)
+                            add("$industry, $plantWord" + (division?.let { " · ${it.strategyName}" } ?: ""))
+                            if (util != null) add("Running at ${"%.0f".format(util)} percent of capacity")
+                            hoverDetail?.let { d ->
+                                add("Profit ${Format.compact(d.operatingProfitCents, currency)} a week · margin ${"%.1f".format(d.marginBps / 100.0)} percent")
+                            } ?: division?.let { d ->
+                                add("Market share ${"%.1f".format(d.shareBps / 100.0)} percent · ${d.blocks} blocks")
+                            }
+                            if (warning) add("Warning: bottleneck or losing money")
+                        }.take(5)
+                        val tip = measurer.measure(
+                            lines.joinToString("\n"),
+                            TextStyle(color = Palette.primaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        )
                         val left = (at.x + 14f).coerceAtMost(size.width - tip.size.width - 14f).coerceAtLeast(2f)
                         val top = (at.y + 16f).coerceAtMost(size.height - tip.size.height - 10f).coerceAtLeast(2f)
                         drawRect(Palette.ink.copy(alpha = 0.9f), Offset(left - 6f, top - 4f), Size(tip.size.width + 12f, tip.size.height + 8f))
-                        drawRect(Palette.gold, Offset(left - 6f, top - 4f), Size(tip.size.width + 12f, tip.size.height + 8f), style = Stroke(1f))
+                        drawRect(
+                            if (warning) Palette.warning else Palette.gold,
+                            Offset(left - 6f, top - 4f), Size(tip.size.width + 12f, tip.size.height + 8f), style = Stroke(1f),
+                        )
                         drawText(tip, topLeft = Offset(left, top))
                     }
                     if (graphics.showFps) {

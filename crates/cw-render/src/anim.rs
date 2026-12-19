@@ -319,7 +319,10 @@ impl Plan {
         for p in &scene.buildings {
             let model = scene.models.get(&p.model);
             let industry = industry_of(&p.model);
-            let lit = p.activity.status == Some(SiteStatus::Running);
+            let lit = matches!(
+                p.activity.status,
+                Some(SiteStatus::Running) | Some(SiteStatus::Warning)
+            );
             stacks.push(match model {
                 Some(m) if lit && smokes(industry) => stacks_of(m, industry),
                 _ => Vec::new(),
@@ -347,10 +350,12 @@ impl Plan {
     /// True when anything of the plan moves at all.
     pub fn has_motion(&self, scene: &Scene) -> bool {
         self.stacks.iter().any(|s| !s.is_empty())
-            || scene
-                .buildings
-                .iter()
-                .any(|p| p.activity.status == Some(SiteStatus::Site) || p.activity.born.is_some())
+            || scene.buildings.iter().any(|p| {
+                matches!(
+                    p.activity.status,
+                    Some(SiteStatus::Site) | Some(SiteStatus::Warning)
+                ) || p.activity.born.is_some()
+            })
             || !self.fleet.routes.is_empty()
             || !self.fleet.harbours.is_empty()
             || !self.routes_built
@@ -364,7 +369,7 @@ pub fn scene_animates(scene: &Scene, t: f32) -> bool {
     scene.buildings.iter().any(|p| {
         matches!(
             p.activity.status,
-            Some(SiteStatus::Running) | Some(SiteStatus::Site)
+            Some(SiteStatus::Running) | Some(SiteStatus::Site) | Some(SiteStatus::Warning)
         ) || growth(p, t).is_some_and(|g| g < 1.0)
     })
 }
@@ -450,6 +455,33 @@ pub fn frame_mesh(scene: &Scene, plan: &Plan, v: &FrameView) -> Mesh {
                 highlight(&mut m, p, model, frame, vx, v, selected);
             }
         }
+        // A bottlenecked or losing plant carries a small pulsing red signal beacon, even in
+        // daylight and when the map is still, so trouble jumps off the map at once.
+        if p.activity.status == Some(SiteStatus::Warning) && v.width_km <= ANIM_MAX_KM {
+            let (sn, cs) = p.yaw.to_radians().sin_cos();
+            let local = plan
+                .towers
+                .get(bi)
+                .copied()
+                .flatten()
+                .or_else(|| plan.stacks.get(bi).and_then(|s| s.first().copied()))
+                .map(|s| s.at)
+                .unwrap_or([0.0, 0.0, 6.0]);
+            let pos = [
+                cx + (local[0] * cs - local[1] * sn) * vx,
+                cy + (local[0] * sn + local[1] * cs) * vx,
+                z_top + local[2] * vx,
+            ];
+            let size = (1.1 * vx).max(5.5 * v.px_km);
+            let on = if v.animated {
+                (v.t / period(0.9) + hash(bi as u32, 91)).fract() < 0.55
+            } else {
+                true
+            };
+            if on {
+                night::lamp(&mut m, pos, size, night::RED);
+            }
+        }
         if v.width_km > ANIM_MAX_KM || !v.animated {
             continue;
         }
@@ -482,8 +514,10 @@ pub fn frame_mesh(scene: &Scene, plan: &Plan, v: &FrameView) -> Mesh {
         if v.night {
             let size = (0.9 * vx).max(4.5 * v.px_km);
             let mut spots: Vec<Spot> = plan.towers.get(bi).copied().flatten().into_iter().collect();
-            if p.activity.status == Some(SiteStatus::Running)
-                && let Some(s) = plan.stacks.get(bi).and_then(|s| s.first())
+            if matches!(
+                p.activity.status,
+                Some(SiteStatus::Running) | Some(SiteStatus::Warning)
+            ) && let Some(s) = plan.stacks.get(bi).and_then(|s| s.first())
                 && s.at[2] >= 10.0
             {
                 spots.push(*s);

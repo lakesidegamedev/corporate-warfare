@@ -156,6 +156,22 @@ pub fn action_catalogue() -> Vec<ActionDto> {
             vec![firm()],
         ),
         a(
+            "AdoptPoisonPill",
+            "Board",
+            "Adopt a poison pill",
+            "Adopt a shareholder rights plan for one year. It needs board authority, pays a legal fee and costs some reputation. If a holder outside control reaches 10 percent of the votes while it is in force, new shares are issued to every other holder in proportion, diluting the hostile stake without taking its cash. One plan at a time.",
+            "poison pill rights plan defence dilute takeover raider shareholder",
+            vec![firm()],
+        ),
+        a(
+            "SolicitWhiteKnight",
+            "Board",
+            "Ask a friendly company to step in",
+            "Pitch a friendly, non-grudge company with spare cash to buy a blocking stake on the exchange when a raider has disclosed a 5 percent stake or opened a hostile bid. It bids no more than 2 percent over the mark for at most half the week's executable float, lifting its stake above the raider's. A refusal says why in plain words.",
+            "white knight ally against bid raider blocking stake friendly defence hedge",
+            vec![firm(), f("ally", "White knight", "firm")],
+        ),
+        a(
             "ChooseMandate",
             "Board",
             "Take a board mandate",

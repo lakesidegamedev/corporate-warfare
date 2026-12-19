@@ -83,6 +83,9 @@ struct DesktopShell: View {
         case .inbox: InboxView()
         case .portfolio: OverviewView()
         case .paper: PaperView()
+        case .career: CareerView()
+        case .raids: RaidsView()
+        case .openings: OpeningsView()
         }
     }
 
@@ -90,7 +93,7 @@ struct DesktopShell: View {
     /// the Command Center, N for the next week and P to play or pause.
     private var shortcuts: some View {
         ZStack {
-            ForEach(Array(GamePage.allCases.enumerated()), id: \.offset) { index, item in
+            ForEach(Array(GamePage.allCases.prefix(9).enumerated()), id: \.offset) { index, item in
                 Button(item.title) { open(item) }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
             }

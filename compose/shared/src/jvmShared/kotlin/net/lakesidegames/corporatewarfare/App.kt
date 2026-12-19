@@ -121,6 +121,7 @@ fun CorporateWarfareApp(store: GameStore, settings: AppSettings, updater: Update
         } else {
             null
         }
+        Sound.attach(settings)
     }
     androidx.compose.runtime.LaunchedEffect(updater) {
         Tutorial.load(settings)
@@ -260,9 +261,9 @@ private fun MainScreen(store: GameStore, onSettings: () -> Unit) {
         when (page) {
             "map" -> { overlay = null; tab = Tab.Map }
             "office" -> { overlay = null; tab = Tab.Office }
-            "markets" -> { overlay = null; tab = Tab.Markets }
+            "markets", "openings" -> { overlay = null; tab = Tab.Markets }
             "inbox" -> { overlay = null; tab = Tab.Inbox }
-            "portfolio" -> { overlay = null; tab = Tab.Portfolio }
+            "portfolio", "career" -> { overlay = null; tab = Tab.Portfolio }
             else -> overlay = page
         }
     }
