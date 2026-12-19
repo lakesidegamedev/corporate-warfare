@@ -44,69 +44,46 @@ data class TutorialStep(
 )
 
 /**
- * The guided tutorial: ten steps in the 2.0 layout (eight in the classic one and on phones) that tick off when the player actually does them. Screens
- * report visits with [visited]; the store reports every command it submits with [sent]; shells
- * open the page a step asks for through [requestedPage].
+ * The guided tutorial: six outcome-based milestones in the 2.0 layout (four in the classic
+ * layout and on phones) that tick off when the player actually does them. Screens report
+ * visits with [visited]; the store reports every command it submits with [sent]; shells open
+ * the page a step asks for through [requestedPage].
  */
 object Tutorial {
     val steps = listOf(
         TutorialStep(
-            "office", "Meet your company",
-            "Open the CEO Office.",
-            "It is your company's dashboard: cash, profit, what you make, what it costs and where you sell.",
+            "company", "Read your company",
+            "Read Overview: your cash, your weekly profit and your #1 bottleneck.",
+            "Cash is what you have in the bank; profit is what the week earned. The What to do now strip at the top names your #1 bottleneck and the next move.",
             page = "office", visit = "office",
         ),
         TutorialStep(
-            "goal", "Know your goal",
-            "Open Career.",
-            "It shows what you are playing for: your ambition, your medal and rank so far, what the next medal needs and any warning from the board. A game started without an ambition is a sandbox with no goal and no ending.",
-            page = "career", visit = "career", newLayoutOnly = true,
-        ),
-        TutorialStep(
-            "week", "Play a week",
-            "Press Next week, or set the speed to 1x and let time run.",
-            "Everything happens a week at a time: plants produce, buyers buy, wages and loans get paid.",
+            "week", "Run your first weeks",
+            "Press Next week and watch cash change with profit.",
+            "Everything happens a week at a time: plants produce, buyers buy, wages and loans get paid. If cash and profit move differently, that is stock, plants or bills tying money up.",
             page = "office", playWeek = true,
         ),
         TutorialStep(
-            "price", "Set a price",
-            "In the pricing table, pick a product and slide its price against the market.",
-            "Buyers take the cheapest offer first. Undercut to sell out, or price higher for margin and risk unsold stock.",
-            page = "office", commands = setOf("SetPricePosture", "SetPrice"),
+            "margin", "Fix one margin lever",
+            "Open a product on Overview and change its price, or pause a losing expense.",
+            "A small price or expense change is the quickest way to steady a company. The preview shows the before and after before you confirm.",
+            page = "office", commands = setOf("SetPricePosture", "SetPrice", "SetResearchBudget", "SetMarketingBudget", "SetTrainingBudget", "SetAutoProduction"),
         ),
         TutorialStep(
-            "actions", "Find any action",
-            "Open the Command Center and search for something, like IPO or loan.",
-            "Every action in the game is listed there with a plain explanation and a preview of what it costs.",
-            page = "actions", visit = "actions",
+            "goal", "Pick your goal",
+            "Open Career to see your ambition and your first medal target.",
+            "Your ambition sets what you are playing for and the medal you need to reach. A game started without one is a sandbox with no ending.",
+            page = "career", visit = "career", newLayoutOnly = true,
         ),
         TutorialStep(
-            "research", "Fund research",
-            "On the Research screen, set a modest weekly research budget.",
-            "Each technology level makes your plants need fewer inputs and workers and lifts quality. Start small: research that costs more than the company earns is a loss.",
-            page = "research", commands = setOf("SetResearchBudget"),
+            "expand", "Expand into demand",
+            "Open Openings, pick the build that pays back soonest and review its quote.",
+            "Openings lists where demand outruns what is built, with the weeks a plant there would take to pay back. Rivals read the same list, so the best ones go fast. A new plant takes a few weeks to open and its price is fixed when you order it.",
+            page = "openings", commands = setOf("BuildFacility", "ExpandFacility"),
         ),
         TutorialStep(
-            "economy", "Read the economy",
-            "Open Markets and look at the economy card.",
-            "Booms lift demand and busts cut it. The central bank's rate sets what your loans cost.",
-            page = "markets", visit = "markets",
-        ),
-        TutorialStep(
-            "build", "Grow",
-            "Pick a region on the map with room to build and build plants there.",
-            "Room to build means the region imports what it could buy from you. New plants take a few weeks to open.",
-            page = "map", commands = setOf("BuildFacility", "ExpandFacility"),
-        ),
-        TutorialStep(
-            "stats", "Check the results",
-            "Open Stats to see revenue, profit and the balance sheet over time.",
-            "Watch whether each move paid off. Cash running low is the first thing that sinks a company.",
-            page = "stats", visit = "stats",
-        ),
-        TutorialStep(
-            "raids", "Answer a raid warning",
-            "When an alert says a rival has announced a raid, open Raids, pick it and press Defend.",
+            "rival", "Spot a rival and defend",
+            "Open Raids to inspect a warning and see how defence works.",
             "A raid is decided four weeks after it is announced, against the marketing you have on that day. Raising your weekly marketing in the meantime cuts the raider's chance; the alert says what it costs and what it buys.",
             page = "raids", visit = "raids", newLayoutOnly = true,
         ),
@@ -125,29 +102,38 @@ object Tutorial {
     var newLayout by mutableStateOf(false)
 
     private val newLayoutWhat = mapOf(
-        "office" to "Open Overview.",
-        "price" to "Under Product lines on Overview, open a product and slide its price against the market.",
-        "actions" to "Press Ctrl K and search for something, like IPO or loan.",
-        "research" to "On the Research screen, set a modest weekly research budget.",
-        "economy" to "Open Economy and look at the phase and the central bank rate.",
-        "build" to "Open Openings, pick one that pays back soon and press Build here.",
-        "stats" to "Open Finance to see revenue, profit and the balance sheet over time.",
+        "company" to "Read Overview: your cash, weekly profit and your #1 bottleneck.",
+        "week" to "Press Next week in the top strip and watch cash move with profit.",
+        "margin" to "On Overview open a product line to change its price, or pause a losing budget.",
+        "expand" to "Open Openings, pick the one that pays back soonest and press Build here.",
+        "rival" to "Open Raids to inspect a raid warning and how defence works.",
     )
 
     private val newLayoutWhy = mapOf(
-        "build" to "Openings lists where demand outruns what is built, with the weeks a plant there would take to pay back. Rivals read the same list, so the best ones go fast. A new plant takes a few weeks to open and its price is fixed when you order it.",
+        "company" to "Cash is what you have; profit is what the week earned. The What to do now strip above names your #1 bottleneck and the next move.",
+        "expand" to "Openings lists where demand outruns what is built, with the weeks a plant there would take to pay back. Rivals read the same list, so the best ones go fast. A new plant takes a few weeks to open and its price is fixed when you order it.",
     )
-
-    /** Why the step matters, in the words of the layout on screen. */
-    fun why(step: TutorialStep): String = if (newLayout) newLayoutWhy[step.id] ?: step.why else step.why
 
     /** What the step asks the player to do, in the words of the layout on screen. */
     fun what(step: TutorialStep): String = if (newLayout) newLayoutWhat[step.id] ?: step.what else step.what
+
+    /** Why the step matters, in the words of the layout on screen. */
+    fun why(step: TutorialStep): String = if (newLayout) newLayoutWhy[step.id] ?: step.why else step.why
     private var startTick: UInt? = null
+
+    /** Old 1.x and early 2.0 ids mapped onto the six milestones so existing players are not re-tutored. */
+    private val migratedFrom = mapOf(
+        "company" to listOf("office", "actions", "stats"),
+        "week" to listOf("week", "economy"),
+        "margin" to listOf("price", "research"),
+        "goal" to listOf("goal"),
+        "expand" to listOf("build"),
+        "rival" to listOf("raids"),
+    )
 
     fun load(settings: AppSettings) {
         this.settings = settings
-        done = settings.tutorialDone
+        done = migrate(settings.tutorialDone)
         hidden = settings.tutorialHidden
     }
 
@@ -172,6 +158,17 @@ object Tutorial {
         if (step.id in done) return
         done = done + step.id
         settings?.chooseTutorial(done, hidden)
+    }
+
+    /** Completion ids with old tutorial ids folded into the current six milestones. */
+    private fun migrate(saved: Set<String>): Set<String> {
+        val current = saved.filter { id -> steps.any { it.id == id } }.toSet()
+        val result = current.toMutableSet()
+        for ((id, olds) in migratedFrom) {
+            if (result.contains(id)) continue
+            if (saved.any { it in olds }) result.add(id)
+        }
+        return result
     }
 
     fun visited(page: String) {

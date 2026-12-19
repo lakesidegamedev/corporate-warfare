@@ -27,6 +27,7 @@ mod executives;
 #[cfg(feature = "gpu-map")]
 pub mod gpu_map;
 mod letters;
+mod next_actions;
 mod paper;
 mod plans;
 mod politics;

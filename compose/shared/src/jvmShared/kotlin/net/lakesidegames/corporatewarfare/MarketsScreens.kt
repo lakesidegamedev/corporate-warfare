@@ -356,6 +356,10 @@ fun FindPalette(
     data class Hit(val kind: String, val text: String, val hint: String, val go: () -> Unit)
     val hits = buildList {
         Place.entries.filter { hit(it.title, it.group) }.forEach { p -> add(Hit("Place", p.title, p.group + if (p.key.isNotEmpty() && !phone) "  ${p.key}" else "") { onPlace(p) }) }
+        // Retired 1.x names still resolve cleanly so muscle memory and old deep links keep working.
+        retiredPlaceAliases.filter { (title, _) -> hit(title, "retired") }.forEach { (title, p) ->
+            add(Hit("Place", title, "Moved to ${p.title}") { onPlace(p) })
+        }
         if (words.isNotEmpty()) {
             store.commodities.filter { hit(it.name, Sectors.name(it.sector)) }.take(8).forEach { g -> add(Hit("Good", g.name, Format.money(g.priceCents)) { onGood(g.product) }) }
             store.stocks.filter { hit(it.name) }.take(8).forEach { s -> add(Hit("Company", s.name, Format.price(s.priceCents)) { onRival(s.firm) }) }

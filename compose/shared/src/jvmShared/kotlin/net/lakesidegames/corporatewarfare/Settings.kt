@@ -538,8 +538,8 @@ private fun settingRows(store: GameStore, settings: AppSettings, desktop: Boolea
     }
     rows += SettingRow(
         SettingsSection.Game, "Tutorial",
-        if (Tutorial.finished) "Finished. Start over to see its eight steps again." else "${Tutorial.active.count { it.id in Tutorial.done }} of ${Tutorial.active.size} steps done. Start over to see them from the first.",
-        "guide help",
+        if (Tutorial.finished) "Finished. Start over to see its ${Tutorial.active.size} steps again." else "${Tutorial.active.count { it.id in Tutorial.done }} of ${Tutorial.active.size} steps done. Start over to see them from the first.",
+        "guide help skip restart",
     ) { MenuBarButton("Start over") { Tutorial.restart() } }
     if (onSetupAgain != null) rows += SettingRow(SettingsSection.Game, "First-run setup", "Test the graphics again and go through updates, data and the tutorial.", "wizard welcome") {
         MenuBarButton("Set up again", onClick = onSetupAgain)

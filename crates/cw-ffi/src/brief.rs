@@ -79,7 +79,7 @@ fn due_dto(d: BriefDue) -> BriefDueDto {
     }
 }
 
-fn target_dto(t: MoveTarget) -> BriefTargetDto {
+pub(crate) fn target_dto(t: MoveTarget) -> BriefTargetDto {
     BriefTargetDto {
         dialog: t.dialog,
         region: t.region,

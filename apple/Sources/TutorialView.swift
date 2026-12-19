@@ -4,7 +4,7 @@ import SwiftUI
 /// Every screen the app can open, shared by the phone tabs, the desktop sidebar and the tutorial's
 /// Show me button.
 enum GamePage: String, CaseIterable, Identifiable {
-    case map, office, research, stats, markets, actions, inbox, portfolio, paper
+    case map, office, research, stats, markets, actions, inbox, portfolio, paper, career, raids, openings
 
     var id: String { rawValue }
 
@@ -19,6 +19,9 @@ enum GamePage: String, CaseIterable, Identifiable {
         case .inbox: return "Inbox"
         case .portfolio: return "Portfolio"
         case .paper: return "Paper"
+        case .career: return "Career"
+        case .raids: return "Raids"
+        case .openings: return "Openings"
         }
     }
 
@@ -33,15 +36,18 @@ enum GamePage: String, CaseIterable, Identifiable {
         case .inbox: return "inbox"
         case .portfolio: return "portfolio"
         case .paper: return "doc"
+        case .career: return "star"
+        case .raids: return "target"
+        case .openings: return "markets"
         }
     }
 
     var group: String {
         switch self {
         case .map: return "Play"
-        case .office, .research, .stats: return "Company"
-        case .markets, .actions, .inbox, .paper: return "World"
-        case .portfolio: return "You"
+        case .office, .research, .stats, .openings: return "Company"
+        case .markets, .actions, .inbox, .paper, .raids: return "World"
+        case .portfolio, .career: return "You"
         }
     }
 }
@@ -67,52 +73,40 @@ struct TutorialStep: Identifiable {
 final class TutorialModel {
     static let steps: [TutorialStep] = [
         TutorialStep(
-            id: "office", title: "Meet your company",
-            what: "Open the CEO Office.",
-            why: "It is your company's dashboard: cash, profit, what you make, what it costs and where you sell.",
+            id: "company", title: "Read your company",
+            what: "Read the CEO Office: your cash, your weekly profit and your #1 bottleneck.",
+            why: "Cash is what you have in the bank; profit is what the week earned. The next-move guidance names your #1 bottleneck and what to do about it.",
             page: .office, visit: .office
         ),
         TutorialStep(
-            id: "week", title: "Play a week",
-            what: "Press Next week, or set the speed to 1x and let time run.",
-            why: "Everything happens a week at a time: plants produce, buyers buy, wages and loans get paid.",
+            id: "week", title: "Run your first weeks",
+            what: "Press Next week and watch cash change with profit.",
+            why: "Everything happens a week at a time: plants produce, buyers buy, wages and loans get paid. If cash and profit move differently, that is stock, plants or bills tying money up.",
             page: .office, playWeek: true
         ),
         TutorialStep(
-            id: "price", title: "Set a price",
-            what: "In the pricing table, pick a product and slide its price against the market.",
-            why: "Buyers take the cheapest offer first. Undercut to sell out, or price higher for margin and risk unsold stock.",
-            page: .office, commands: ["SetPricePosture", "SetPrice"]
+            id: "margin", title: "Fix one margin lever",
+            what: "Open a product and change its price, or pause a losing expense.",
+            why: "A small price or expense change is the quickest way to steady a company. The preview shows the before and after before you confirm.",
+            page: .office, commands: ["SetPricePosture", "SetPrice", "SetResearchBudget", "SetMarketingBudget", "SetTrainingBudget", "SetAutoProduction"]
         ),
         TutorialStep(
-            id: "actions", title: "Find any action",
-            what: "Open the Command Center and search for something, like IPO or loan.",
-            why: "Every action in the game is listed there with a plain explanation and a preview of what it costs.",
-            page: .actions, visit: .actions
+            id: "goal", title: "Pick your goal",
+            what: "Open Career to see your ambition and your first medal target.",
+            why: "Your ambition sets what you are playing for and the medal you need to reach. A game started without one is a sandbox with no ending.",
+            page: .career, visit: .career
         ),
         TutorialStep(
-            id: "research", title: "Fund research",
-            what: "On the Research screen, set a modest weekly research budget.",
-            why: "Each technology level makes your plants need fewer inputs and workers and lifts quality. Start small: research that costs more than the company earns is a loss.",
-            page: .research, commands: ["SetResearchBudget"]
+            id: "expand", title: "Expand into demand",
+            what: "Open Openings, pick the build that pays back soonest and review its quote.",
+            why: "Openings lists where demand outruns what is built, with the weeks a plant there would take to pay back. Rivals read the same list, so the best ones go fast. A new plant takes a few weeks to open and its price is fixed when you order it.",
+            page: .openings, commands: ["BuildFacility", "ExpandFacility"]
         ),
         TutorialStep(
-            id: "economy", title: "Read the economy",
-            what: "Open Markets and look at the economy card.",
-            why: "Booms lift demand and busts cut it. The central bank's rate sets what your loans cost.",
-            page: .markets, visit: .markets
-        ),
-        TutorialStep(
-            id: "build", title: "Grow",
-            what: "Pick a region on the map with room to build and build plants there.",
-            why: "Room to build means the region imports what it could buy from you. New plants take a few weeks to open.",
-            page: .map, commands: ["BuildFacility", "ExpandFacility"]
-        ),
-        TutorialStep(
-            id: "stats", title: "Check the results",
-            what: "Open Stats to see revenue, profit and the balance sheet over time.",
-            why: "Watch whether each move paid off. Cash running low is the first thing that sinks a company.",
-            page: .stats, visit: .stats
+            id: "rival", title: "Spot a rival and defend",
+            what: "Open Raids to inspect a warning and see how defence works.",
+            why: "A raid is decided four weeks after it is announced, against the marketing you have on that day. Raising your weekly marketing in the meantime cuts the raider's chance; the alert says what it costs and what it buys.",
+            page: .raids, visit: .raids
         ),
     ]
 
@@ -129,7 +123,20 @@ final class TutorialModel {
 
     init() {
         let defaults = UserDefaults.standard
-        done = Set(defaults.stringArray(forKey: Keys.done) ?? [])
+        let saved = Set(defaults.stringArray(forKey: Keys.done) ?? [])
+        var migrated = saved.filter { id in Self.steps.contains { $0.id == id } }
+        let oldIds: [String: [String]] = [
+            "company": ["office", "actions", "stats"],
+            "week": ["week", "economy"],
+            "margin": ["price", "research"],
+            "goal": ["goal"],
+            "expand": ["build"],
+            "rival": ["raids"],
+        ]
+        for (id, olds) in oldIds where !migrated.contains(id) && olds.contains(where: { saved.contains($0) }) {
+            migrated.insert(id)
+        }
+        done = migrated
         hidden = defaults.bool(forKey: Keys.hidden)
     }
 
@@ -235,7 +242,7 @@ struct TutorialPanel: View {
                         .font(.caption)
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if step.id == "research", let hint = researchHint {
+                    if step.id == "margin", let hint = researchHint {
                         Text(hint)
                             .font(.caption)
                             .foregroundStyle(Theme.gold)

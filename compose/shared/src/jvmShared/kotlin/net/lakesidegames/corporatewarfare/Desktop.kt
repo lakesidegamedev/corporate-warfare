@@ -118,7 +118,8 @@ fun DesktopShell(store: GameStore, onSettings: () -> Unit, startPage: Int = 0, o
     // "Show me" in the tutorial opens the page its step needs.
     LaunchedEffect(Tutorial.requestedPage) {
         val wanted = Tutorial.requestedPage ?: return@LaunchedEffect
-        Page.entries.firstOrNull { it.id == wanted }?.let(::open)
+        val target = Page.entries.firstOrNull { it.id == wanted } ?: if (wanted == "openings") Page.Markets else null
+        target?.let(::open)
         Tutorial.requestedPage = null
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

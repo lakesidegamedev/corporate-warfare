@@ -83,6 +83,9 @@ struct DesktopShell: View {
         case .inbox: InboxView()
         case .portfolio: OverviewView()
         case .paper: PaperView()
+        case .career: CareerView()
+        case .raids: RaidsView()
+        case .openings: OpeningsView()
         }
     }
 

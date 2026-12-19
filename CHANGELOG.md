@@ -11,8 +11,21 @@ heading.
 
 ## [Unreleased]
 
+### Added
+
+- A single "What to do now" advisor across the game: at most three prioritized cards (Urgent, Fix leak, Grow, Compete) drawn from the engine's own figures, each with a plain-English headline, a one-sentence why, the estimated weekly gain or money at stake, and a button that opens the matching dialog already filled in without changing anything by itself. It appears on Overview and behind a "What now?" button in the desktop and phone top strips. When everything is healthy it says so and offers Advance 4 weeks and View Openings instead of staying silent or nagging.
+- Plain-English explanations for the terms players ask about most, including division vs plant, cash vs profit, load, room to build, payback weeks, transfer price, escrow, voting control vs ownership, raid grace, debt coverage and arrears. On phones and desktops tapping a figure or its "?" chip now shows the explanation, not only hovering.
+- New career explains what each way of starting means, including that founding your own company is the recommended first game and that At the helm takes over a firm with existing plants, rivals and debt.
+
+### Changed
+
+- The tutorial is now six outcome-based milestones instead of ten page visits: read your company, run your first weeks, fix one margin lever, pick your goal, expand into demand, and spot a rival and defend. The Command Center search step is no longer part of the beginner tutorial. Old tutorial progress carries over so existing players are not shown it again.
+- The 2.0 navigation shows the core loop first and puts infrequent tools behind a "More tools" shelf. The old Office room and Old markets page duplicates are retired, and their names still resolve through Ctrl K (Find) so old habits keep working.
+- On phones at most one compact contextual banner sits above the body (a pause that needs an answer takes priority over the tutorial step), and the back bar grows to 48 dp to meet touch-target guidance.
+
 ### Fixed
 
+- On Android phones the tutorial's Show me button now opens Career, Raids and Openings instead of doing nothing, and the shell shares one page map with the desktop layout.
 - On Android the game closed the first time it opened one of the new tables (plants, goods, rivals and the others). Row keys are now kept in a form Android can save.
 
 ## [2.0.2] - 2026-11-13

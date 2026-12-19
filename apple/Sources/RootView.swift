@@ -90,6 +90,9 @@ struct RootView: View {
                     case .research: ResearchView()
                     case .stats: StatsView()
                     case .paper: PaperView()
+                    case .career: CareerView()
+                    case .raids: RaidsView()
+                    case .openings: OpeningsView()
                     default: CommandCenterView(onClose: { presented = nil })
                     }
                 }
@@ -111,7 +114,7 @@ struct RootView: View {
         case .markets: tab = .markets
         case .inbox: tab = .inbox
         case .portfolio: tab = .portfolio
-        case .research, .stats, .actions, .paper: presented = page
+        case .research, .stats, .actions, .paper, .career, .raids, .openings: presented = page
         }
     }
 }

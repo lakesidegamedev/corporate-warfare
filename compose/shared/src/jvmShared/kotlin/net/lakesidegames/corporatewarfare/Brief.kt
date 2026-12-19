@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uniffi.cw_ffi.BriefDto
 import uniffi.cw_ffi.BriefMoveDto
+import uniffi.cw_ffi.BriefTargetDto
 
 /**
  * The weekly brief: what changed, what is due and what to do, in the engine's own numbers. A
@@ -156,7 +157,21 @@ internal fun paybackText(weeks: Long): String =
 /** Opens the existing dialog for a suggestion, filled in. */
 @Composable
 internal fun BriefReview(store: GameStore, move: BriefMoveDto, onClose: () -> Unit) {
-    val t = move.target
+    BriefReviewTarget(store, move.target, move.headline, move.detail, move.actionLabel, move.commands, onClose)
+}
+
+/** Opens the existing dialog for any suggestion, filled in, from the brief or the Next Move advisor. */
+@Composable
+internal fun BriefReviewTarget(
+    store: GameStore,
+    target: BriefTargetDto,
+    headline: String,
+    detail: String,
+    actionLabel: String,
+    commands: List<String>,
+    onClose: () -> Unit,
+) {
+    val t = target
     when (t.dialog) {
         "build" -> {
             val board = store.boards.firstOrNull { it.code == t.region }
@@ -164,7 +179,7 @@ internal fun BriefReview(store: GameStore, move: BriefMoveDto, onClose: () -> Un
         }
         "pricing" -> {
             val line = store.productLines.firstOrNull { it.product == t.product }
-            val bps = move.commands.firstOrNull()?.let { Regex("\"bps\":(-?\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+            val bps = commands.firstOrNull()?.let { Regex("\"bps\":(-?\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
             if (line == null) onClose() else PostureDialog(store, line, presetBps = bps, onDismiss = onClose)
         }
         "lane" -> {
@@ -172,10 +187,10 @@ internal fun BriefReview(store: GameStore, move: BriefMoveDto, onClose: () -> Un
             AlertDialog(
                 onDismissRequest = onClose,
                 containerColor = Palette.panel,
-                title = { Text(move.headline) },
+                title = { Text(headline) },
                 text = {
                     Column(Modifier.dialogScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(move.detail, color = Palette.secondary, fontSize = 12.sp)
+                        Text(detail, color = Palette.secondary, fontSize = 12.sp)
                         if (lane != null) ReserveLane(store, lane, initialLots = t.lots.toInt(), initialWeeks = t.weeks.toInt())
                     }
                 },
@@ -205,11 +220,11 @@ internal fun BriefReview(store: GameStore, move: BriefMoveDto, onClose: () -> Un
         else -> AlertDialog(
             onDismissRequest = onClose,
             containerColor = Palette.panel,
-            title = { Text(move.headline) },
-            text = { Column(Modifier.dialogScroll()) { Text(move.detail, color = Palette.secondary, fontSize = 13.sp) } },
+            title = { Text(headline) },
+            text = { Column(Modifier.dialogScroll()) { Text(detail, color = Palette.secondary, fontSize = 13.sp) } },
             confirmButton = {
-                GoldButton(move.actionLabel) {
-                    move.commands.forEach { store.submit(it) }
+                GoldButton(actionLabel) {
+                    commands.forEach { store.submit(it) }
                     onClose()
                 }
             },
