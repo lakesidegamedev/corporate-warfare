@@ -1,4 +1,5 @@
 import AVFoundation
+import SwiftUI
 import UIKit
 
 /// The procedural sound and haptic cues on iPhone, iPad and Mac: preloaded AVAudioPCMBuffers
