@@ -74,6 +74,7 @@ struct CorporateWarfareApp: App {
             .onChange(of: scenePhase) { _, phase in
                 // Background asks for one bounded stop-and-save. Foreground never replays an
                 // accepted command; it only re-reads the live session.
+                SoundCenter.shared.setBackgrounded(phase != .active)
                 Task { await store.handleScenePhase(phase) }
             }
             .fullScreenCover(isPresented: Binding(get: { store.showSetup }, set: { store.showSetup = $0 })) {

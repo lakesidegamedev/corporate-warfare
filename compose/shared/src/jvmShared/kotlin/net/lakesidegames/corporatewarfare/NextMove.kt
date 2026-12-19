@@ -258,7 +258,8 @@ internal fun ExplainChip(text: String?, modifier: Modifier = Modifier) {
     Box(modifier) {
         Text(
             "?", color = Palette.gold, fontFamily = Pixel.font, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.size(22.dp).clip(Pixel.small).border(1.dp, Palette.gold.copy(alpha = 0.6f), Pixel.small)
+            modifier = Modifier.described("Explain this figure", androidx.compose.ui.semantics.Role.Button)
+                .size(22.dp).clip(Pixel.small).border(1.dp, Palette.gold.copy(alpha = 0.6f), Pixel.small)
                 .clickable { open = !open }.padding(5.dp),
         )
         if (open) {

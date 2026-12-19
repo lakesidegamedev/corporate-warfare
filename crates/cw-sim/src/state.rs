@@ -1699,6 +1699,11 @@ pub struct World {
     /// `economy::auctions`.
     #[serde(skip)]
     pub auctions: crate::economy::auctions::AuctionState,
+    /// Poison pills (shareholder rights plans, 2.2). Outside the postcard encoding like the
+    /// chapter state, folded into the hash while not empty, saved in its own `PILL` trailer.
+    /// A save without it has no pills.
+    #[serde(skip)]
+    pub poison_pills: crate::economy::governance::PoisonPillState,
 }
 
 /// Who governs. The two parties differ on tax, the wage floor, merger review and unions.
@@ -2168,6 +2173,12 @@ pub fn canonical_hash(world: &World) -> String {
             if !world.auctions.is_empty() {
                 match postcard::to_allocvec(&world.auctions) {
                     Ok(auctions) => bytes.extend_from_slice(&auctions),
+                    Err(_) => return String::from("unhashable"),
+                }
+            }
+            if !world.poison_pills.is_empty() {
+                match postcard::to_allocvec(&world.poison_pills) {
+                    Ok(pills) => bytes.extend_from_slice(&pills),
                     Err(_) => return String::from("unhashable"),
                 }
             }

@@ -431,7 +431,7 @@ pub struct CapacityOpening {
     pub payback_weeks: Option<i64>,
 }
 
-fn holder_name(world: &World, holder: HolderId) -> String {
+pub(crate) fn holder_name(world: &World, holder: HolderId) -> String {
     match holder {
         HolderId::Investor => "You".to_owned(),
         HolderId::Firm(handle) => world

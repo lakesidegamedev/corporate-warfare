@@ -121,6 +121,7 @@ fun CorporateWarfareApp(store: GameStore, settings: AppSettings, updater: Update
         } else {
             null
         }
+        Sound.attach(settings)
     }
     androidx.compose.runtime.LaunchedEffect(updater) {
         Tutorial.load(settings)

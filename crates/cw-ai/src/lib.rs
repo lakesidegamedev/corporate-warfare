@@ -223,6 +223,12 @@ pub fn propose(world: &World, dataset: &Dataset) -> Vec<Proposal> {
                 intent: CommandIntent::RepurchaseShares { firm: handle, qty },
             });
         }
+        if cw_sim::economy::governance::should_adopt_poison_pill(world, handle) {
+            proposals.push(Proposal {
+                actor: handle.0,
+                intent: CommandIntent::AdoptPoisonPill { firm: handle },
+            });
+        }
         cw_sim::ph!("ai::urgent", urgent(world, dataset, handle, &mut proposals));
         defend_raids(world, dataset, handle, &mut proposals);
         // Production follows sell-through plant by plant in the weekly tick, the same planner

@@ -24,8 +24,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::economy::{cast, deals, insolvency, ownership, rivalry};
-use crate::state::{DealKind, DealState, HolderId, World};
+use cw_core::error::{DomainError, DomainResult};
+use crate::economy::{cast, deals, equity, insolvency, ownership, rivalry};
+use crate::state::{DealKind, DealState, HolderId, OrderSide, World};
 use cw_core::ids::Handle;
 use cw_data::{Dataset, Temperament};
 
@@ -806,6 +807,189 @@ fn white_knight_for(world: &World, plan: &Plan) -> Option<Handle> {
         .map(|(_, _, h)| h)
 }
 
+/// A disclosed hostile stake against a company: the largest holder outside control at or above
+/// the five percent disclosure line, with its vote share in basis points. Deterministic.
+pub fn hostile_stake(world: &World, firm: Handle) -> Option<(HolderId, i32)> {
+    let entity = world.firms.get(firm)?;
+    let eligible = entity.shares.eligible_votes();
+    if eligible <= 0 {
+        return None;
+    }
+    let controller = entity.shares.controller();
+    let mut best: Option<(HolderId, i64)> = None;
+    for (holder, lot) in &entity.shares.holders {
+        if holder.is_treasury()
+            || lot.qty <= 0
+            || Some(*holder) == controller
+            || !matches!(holder, HolderId::Firm(_))
+        {
+            continue;
+        }
+        if let (Some(HolderId::Firm(control)), HolderId::Firm(other)) = (controller, *holder)
+            && (control == other || ownership::same_group(world, control, other))
+        {
+            continue;
+        }
+        if best.map(|(_, qty)| lot.qty > qty).unwrap_or(true) {
+            best = Some((*holder, lot.qty));
+        }
+    }
+    let (holder, qty) = best?;
+    let bps = (qty as i128 * 10_000 / eligible as i128) as i32;
+    (bps >= DISCLOSE_BPS).then_some((holder, bps))
+}
+
+fn has_hostile_tender(world: &World, firm: Handle) -> bool {
+    world
+        .deals
+        .iter()
+        .any(|(_, deal)| deal.target == firm && deal.hostile && !deal.state.terminal())
+}
+
+/// What a friendly company would do if the player solicited it as a white knight: whether it is
+/// willing, why it refused when not, and the terms of a blocking stake purchase on the exchange.
+/// Read only; the command `SolicitWhiteKnight` sends the ally's buy order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WhiteKnightQuote {
+    pub ally: Handle,
+    pub willing: bool,
+    /// One-line plain-English refusal, or the terms when willing.
+    pub reason: String,
+    /// Stable key of the refusal or "willing".
+    pub key: &'static str,
+    pub qty: i64,
+    pub limit_cents: i64,
+    pub cost_cents: i64,
+    pub stake_after_bps: i32,
+}
+
+fn refused(ally: Handle, key: &'static str, reason: &str) -> WhiteKnightQuote {
+    WhiteKnightQuote {
+        ally,
+        willing: false,
+        reason: reason.to_owned(),
+        key,
+        qty: 0,
+        limit_cents: 0,
+        cost_cents: 0,
+        stake_after_bps: 0,
+    }
+}
+
+/// Terms for one friendly company stepping in to buy a blocking stake for a target facing a
+/// disclosed hostile stake or hostile tender. Matching the rival AI's white knight, it buys at
+/// most half of the week's executable float and bids no more than 2 percent over the mark.
+pub fn white_knight_quote(world: &World, firm: Handle, ally: Handle) -> WhiteKnightQuote {
+    let threat = hostile_stake(world, firm);
+    if threat.is_none() && !has_hostile_tender(world, firm) {
+        return refused(
+            ally,
+            "no_threat",
+            "No raider has disclosed a 5 percent stake or opened a hostile bid against this company.",
+        );
+    }
+    let Some(target) = world.firms.get(firm) else {
+        return refused(ally, "no_firm", "That company is not trading.");
+    };
+    if ally == firm {
+        return refused(ally, "self", "A company cannot be its own white knight.");
+    }
+    let Some(candidate) = world.firms.get(ally) else {
+        return refused(ally, "no_ally", "That company is not trading.");
+    };
+    if !candidate.status.can_trade() {
+        return refused(ally, "not_trading", "That company is not able to trade.");
+    }
+    let raider = threat.map(|(holder, _)| holder);
+    if let Some(holder) = raider {
+        let same = match (holder, HolderId::Firm(ally)) {
+            (HolderId::Firm(a), HolderId::Firm(b)) => {
+                a == b || ownership::same_group(world, a, b)
+            }
+            (a, b) => a == b,
+        };
+        if same {
+            return refused(ally, "same_side", "That company is on the raider's side of the bid.");
+        }
+    }
+    if let Some(HolderId::Firm(r)) = raider {
+        if !is_friend(world, ally, firm, r) {
+            return refused(
+                ally,
+                "not_friendly",
+                "That company is not a friendly ally: it needs an alliance or shared owner and no active grudge against the raider.",
+            );
+        }
+    } else if rivalry::grudge(world, ally, firm) >= rivalry::ACTIVE {
+        return refused(ally, "grudge", "That company bears an active grudge and will not help.");
+    }
+    let spare = spare_cash(world, ally);
+    if spare <= 0 {
+        return refused(ally, "no_cash", "That company has no cash beyond its reserve.");
+    }
+    let eligible = target.shares.eligible_votes().max(1);
+    let threat_bps = threat.map(|(_, bps)| bps).unwrap_or(0);
+    let goal_bps = (threat_bps + KNIGHT_MARGIN_BPS).min(KNIGHT_CAP_BPS);
+    let goal = eligible * goal_bps as i64 / 10_000;
+    let held = target.shares.qty(HolderId::Firm(ally));
+    if held >= goal {
+        return refused(
+            ally,
+            "enough",
+            "That company already holds a large enough stake to block the raider.",
+        );
+    }
+    let room = (weekly_float(world, firm) * STEP_FLOAT_BPS / 10_000).max(0);
+    if room <= 0 {
+        return refused(ally, "no_float", "No shares are available to buy on the market this week.");
+    }
+    let mark = target.shares.mark_cents.max(1);
+    let limit = mark * (10_000 + LIMIT_BPS) / 10_000;
+    let qty = room.min(goal - held).min(spare / limit.max(1));
+    if qty <= 0 {
+        return refused(ally, "too_small", "That company cannot afford the shares this week.");
+    }
+    let cost = qty.saturating_mul(limit);
+    let stake_after = ((held + qty) as i128 * 10_000 / eligible as i128) as i32;
+    WhiteKnightQuote {
+        ally,
+        willing: true,
+        reason: format!(
+            "Will buy {qty} shares at up to {} each this week, lifting its stake to {} basis points for about {}.",
+            mark * (10_000 + LIMIT_BPS) / 10_000,
+            stake_after,
+            cost
+        ),
+        key: "willing",
+        qty,
+        limit_cents: limit,
+        cost_cents: cost,
+        stake_after_bps: stake_after,
+    }
+}
+
+/// Ask a willing friendly company to buy its blocking stake this week. The player's command
+/// only succeeds for a target facing a disclosed threat and a willing ally; the money and shares
+/// move through the ordinary exchange with the ally as the buyer.
+pub fn solicit_white_knight(world: &mut World, firm: Handle, ally: Handle) -> DomainResult<()> {
+    let quote = white_knight_quote(world, firm, ally);
+    if !quote.willing {
+        return Err(DomainError::WrongPhase {
+            expected: "a willing white knight",
+            actual: quote.key,
+        });
+    }
+    equity::trade_float(
+        world,
+        HolderId::Firm(ally),
+        firm,
+        OrderSide::Buy,
+        quote.qty,
+        quote.limit_cents,
+    )?;
+    Ok(())
+}
+
 /// A friendly rival's move to defend a target a raider has made public, if any. Once the raider's
 /// stake in an AI company has crossed the disclosure line, the strongest friendly firm either
 /// sends a friendly offer for the company (a deal above the market, so it is not hostile) when
@@ -978,6 +1162,89 @@ pub fn public_trend(world: &World, raider: Handle, target: Handle) -> Option<(i3
 
 /// One line for a rival's dossier from what the filings and the public record show; never the
 /// rival's hidden intent. None when nothing has been signalled.
+/// A public-record strategic outlook for one rival: two or three plain sentences on what it is
+/// likely doing next and how that touches the player. Uses only filed stakes, the public move
+/// record, open bids, temperament and public grudge/alliance ties; never hidden intent.
+pub fn strategic_outlook(world: &World, dataset: &Dataset, rival: Handle) -> String {
+    let Some(entity) = world.firms.get(rival) else {
+        return String::new();
+    };
+    let style = cast::temperament(world, dataset, rival)
+        .map(|t| t.key())
+        .unwrap_or("cautious");
+    let mut lines: Vec<String> = Vec::new();
+    if let Some(next) = likely_next_move(world, rival) {
+        lines.push(next);
+    }
+    // Other filed stakes, largest first: the player's own company is called out first.
+    let mut holdings: Vec<(bool, i32, Handle)> = Vec::new();
+    for (target, other) in world.firms.iter() {
+        if target == rival || !other.status.can_trade() {
+            continue;
+        }
+        let bps = other.shares.vote_bps(HolderId::Firm(rival));
+        if bps >= DISCLOSE_BPS {
+            holdings.push((is_player_side(world, target), bps, target));
+        }
+    }
+    holdings.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
+    if let Some((yours, bps, target)) = holdings.first() {
+        let who = firm_name(world, *target);
+        let percent = *bps / 100;
+        if *yours {
+            lines.push(format!(
+                "It holds {percent} percent of {who}, one of your companies. Treat it as a takeover risk and review your defences and allies."
+            ));
+        } else if lines.is_empty() {
+            lines.push(format!("It holds {percent} percent of {who} on the public record."));
+        }
+    }
+    // The latest public move within the last half year.
+    let now = world.tick.0;
+    let mut latest: Option<(u32, &str)> = None;
+    for m in &world.rivalry.moves {
+        if m.firm == rival && now.saturating_sub(m.week) <= 26 && latest.map(|(w, _)| m.week > w).unwrap_or(true) {
+            latest = Some((m.week, m.text.as_str()));
+        }
+    }
+    for m in &world.cast.moves {
+        if m.firm == rival && now.saturating_sub(m.week) <= 26 && latest.map(|(w, _)| m.week > w).unwrap_or(true) {
+            latest = Some((m.week, m.text.as_str()));
+        }
+    }
+    if let Some((_, text)) = latest {
+        lines.push(format!("Its latest public move: {text}"));
+    }
+    // Open ties: a grudge matters more than an alliance for the next move.
+    if let Some((holder, _)) = rivalry::grudges_of(world, rival).first() {
+        let who = match holder {
+            HolderId::Investor => "you".to_owned(),
+            HolderId::Firm(h) => firm_name(world, *h),
+            _ => "the group it blames".to_owned(),
+        };
+        lines.push(format!("It bears an active grudge against {who}."));
+    } else if let Some((holder, _)) = rivalry::allies_of(world, rival).first() {
+        let who = match holder {
+            HolderId::Investor => "you".to_owned(),
+            HolderId::Firm(h) => firm_name(world, *h),
+            _ => "an allied group".to_owned(),
+        };
+        lines.push(format!("It is allied with {who}, which opens the door to a joint move."));
+    }
+    if lines.is_empty() {
+        return format!(
+            "{} runs a {style} play and has filed no stake, open bid or campaign lately. Watch its next filing for signs of a move against you.",
+            entity.name
+        );
+    }
+    lines.truncate(3);
+    format!(
+        "{} runs a {style} play. {}",
+        entity.name,
+        lines.join(" ")
+    )
+}
+
 pub fn likely_next_move(world: &World, rival: Handle) -> Option<String> {
     // A bid that is open is public.
     for (_, d) in world.deals.iter() {

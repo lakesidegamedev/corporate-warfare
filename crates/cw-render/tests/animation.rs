@@ -164,6 +164,22 @@ fn utilisation_sets_how_much_smoke() {
 }
 
 #[test]
+fn a_warning_plant_shows_a_signal_beacon_even_still() {
+    let Some(mut r) = renderer() else { return };
+    let warning = scene_with(Activity {
+        status: Some(SiteStatus::Warning),
+        utilisation: 1.0,
+        ..Activity::default()
+    });
+    let normal = scene_with(running());
+    let still = style(false, 0.0);
+    assert!(
+        frame(&mut r, &warning, &still) != frame(&mut r, &normal, &still),
+        "a losing or bottlenecked plant carries a warning beacon in daylight"
+    );
+}
+
+#[test]
 fn a_site_shows_its_stage_even_with_animations_off() {
     let Some(mut r) = renderer() else { return };
     let site = |progress| {

@@ -576,6 +576,19 @@ pub enum CommandIntent {
         buyer: Handle,
         target: Handle,
     },
+    /// Adopt a shareholder rights plan (poison pill) that dilutes a holder outside control who
+    /// reaches 10 percent of the votes. Needs board authority and pays a fee and reputation.
+    /// Last in the list so older saves and command logs keep their variant numbers.
+    AdoptPoisonPill {
+        firm: Handle,
+    },
+    /// Pitch a friendly company to buy a blocking stake in a company facing a disclosed hostile
+    /// stake or tender. Returns a refusal through WrongPhase with a stable reason key.
+    /// Last in the list, like the commands before it.
+    SolicitWhiteKnight {
+        firm: Handle,
+        ally: Handle,
+    },
 }
 
 fn yes() -> bool {
@@ -684,6 +697,8 @@ impl CommandIntent {
             CommandIntent::HireExecutive { .. } => "hire_executive",
             CommandIntent::DismissExecutive { .. } => "dismiss_executive",
             CommandIntent::PoachExecutive { .. } => "poach_executive",
+            CommandIntent::AdoptPoisonPill { .. } => "adopt_poison_pill",
+            CommandIntent::SolicitWhiteKnight { .. } => "solicit_white_knight",
         }
     }
 }
@@ -2074,6 +2089,14 @@ fn apply_intent(
             let entity = world.firms.get_mut(*firm).unwrap();
             governance::queue_vote(entity, subject, deadline);
             Ok(())
+        }
+        CommandIntent::AdoptPoisonPill { firm } => {
+            require_control(world, actor, *firm)?;
+            governance::adopt_poison_pill(world, actor, *firm)
+        }
+        CommandIntent::SolicitWhiteKnight { firm, ally } => {
+            require_control(world, actor, *firm)?;
+            crate::economy::plans::solicit_white_knight(world, *firm, *ally)
         }
         CommandIntent::RequestLoan { firm, amount_cents } => {
             require_control(world, actor, *firm)?;

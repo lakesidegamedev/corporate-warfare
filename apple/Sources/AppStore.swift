@@ -414,6 +414,11 @@ final class AppStore {
             await self.reload()
             self.staleWeeks = false
             await self.settled(result, tick: self.overview?.tick)
+            SoundCenter.shared.play("week_tick")
+            if self.overview?.pauseInfo != nil {
+                SoundCenter.shared.play("alert")
+                SoundCenter.shared.haptic("heavy")
+            }
         }
         if background {
             await body()
@@ -1207,6 +1212,7 @@ final class AppStore {
             errorMessage = nil
             lastErrorDetail = nil
             statusLine = "Accepted at revision \(receipt.revision)."
+            SoundCenter.shared.command(json)
             tutorial.sent(CommandJSON.name(of: json))
             await reload()
             return nil

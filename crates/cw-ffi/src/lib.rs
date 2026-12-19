@@ -23,6 +23,7 @@ mod catalogue;
 mod chapters;
 mod company;
 mod custom;
+mod defense;
 mod executives;
 #[cfg(feature = "gpu-map")]
 pub mod gpu_map;
@@ -1343,6 +1344,8 @@ pub struct MapPlantDto {
     pub utilisation_bps: i32,
     /// How far a plant under construction has got, in basis points (0 when it is not building).
     pub progress_bps: i32,
+    /// Running but short of inputs or crew, or in a division that lost money last period.
+    pub bottleneck: bool,
 }
 
 /// A firm's sector focus and logistics position.
@@ -4352,6 +4355,8 @@ impl SessionHandle {
         let session = self.lock();
         let world = &session.world;
         let dataset = &session.dataset;
+        let mut losing_cache: std::collections::HashMap<(u64, u8, u8), bool> =
+            std::collections::HashMap::new();
         world
             .facilities
             .iter()
@@ -4362,6 +4367,30 @@ impl SessionHandle {
                 }
                 let recipe = &dataset.recipes[plant.recipe as usize];
                 let capacity = recipe.weekly_output_lots * plant.blocks as i64;
+                let utilisation_bps = if capacity > 0 {
+                    (plant.last_output.lots() * 10_000 / capacity).clamp(0, 10_000) as i32
+                } else {
+                    0
+                };
+                let industry_index = cw_sim::economy::sectors::recipe_industry(dataset, plant.recipe);
+                let losing = *losing_cache
+                    .entry((plant.firm.0, plant.region, industry_index))
+                    .or_insert_with(|| {
+                        cw_sim::economy::division_report::report(
+                            world,
+                            dataset,
+                            plant.firm,
+                            plant.region,
+                            industry_index,
+                        )
+                        .map(|report| report.margin_bps <= 0)
+                        .unwrap_or(false)
+                    });
+                let bottleneck = plant.status == cw_sim::state::FacilityStatus::Operating
+                    && (plant.last_inputs_short
+                        || plant.last_staff_ratio_bps < 8_500
+                        || losing
+                        || utilisation_bps < 4_000);
                 Some(MapPlantDto {
                     handle: handle.0,
                     firm: plant.firm.0,
@@ -4380,11 +4409,7 @@ impl SessionHandle {
                         .next()
                         .unwrap_or("")
                         .to_lowercase(),
-                    utilisation_bps: if capacity > 0 {
-                        (plant.last_output.lots() * 10_000 / capacity).clamp(0, 10_000) as i32
-                    } else {
-                        0
-                    },
+                    utilisation_bps,
                     progress_bps: if plant.status == cw_sim::state::FacilityStatus::Building
                         && plant.completes.0 > plant.started.0
                     {
@@ -4394,6 +4419,7 @@ impl SessionHandle {
                     } else {
                         0
                     },
+                    bottleneck,
                 })
             })
             .collect()

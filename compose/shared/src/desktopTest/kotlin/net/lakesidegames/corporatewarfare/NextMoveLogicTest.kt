@@ -42,6 +42,19 @@ class NextMoveLogicTest {
     }
 
     @Test
+    fun soundCuesCoverMaterialActionsAndStaySilentWithoutAHost() {
+        assertEquals("build", Sound.cueFor("BuildFacility"))
+        assertEquals("build", Sound.cueFor("ExpandFacility"))
+        assertEquals("cash", Sound.cueFor("PlaceShareOrder"))
+        assertEquals("cash", Sound.cueFor("PayDividend"))
+        assertEquals(null, Sound.cueFor("SetPrice"))
+        Sound.host = null
+        Sound.sfx("build")
+        Sound.haptic("heavy")
+        Sound.feedback("alert", "heavy")
+    }
+
+    @Test
     fun glossaryCoversTheTenConfusingTerms() {
         for (term in listOf(
             "division vs plant", "cash vs profit", "load", "room to build", "payback weeks",

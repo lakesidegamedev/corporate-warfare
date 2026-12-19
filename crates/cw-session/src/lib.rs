@@ -7,6 +7,7 @@
 pub mod auction_alerts;
 pub mod brief;
 pub mod cfo;
+pub mod defense;
 pub mod dto;
 pub mod letters;
 pub mod next_actions;

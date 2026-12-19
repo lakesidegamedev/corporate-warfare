@@ -194,6 +194,7 @@ pub fn build_with(
         player_chief: None,
         career: None,
         auctions: Default::default(),
+        poison_pills: Default::default(),
         politics: crate::state::Politics::default(),
         logistics: Default::default(),
         systemic: Default::default(),

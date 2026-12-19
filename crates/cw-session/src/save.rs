@@ -85,6 +85,10 @@ const CAREER_MAGIC: &[u8; 4] = b"CARE";
 /// does not move. A save without it loads with no plant on offer. The reader accepts it in any
 /// order after the systems trailer.
 const AUCTIONS_MAGIC: &[u8; 4] = b"AUCT";
+/// Marks the poison pill trailer (2.2): shareholder rights plans, when they expire and when
+/// they triggered. Future-affecting, so `canonical_hash` folds it in while it is not empty;
+/// outside the postcard payload so the save schema does not move. A save without it has none.
+const PILLS_MAGIC: &[u8; 4] = b"PILL";
 
 /// Payload size of the most recent save in this process.
 static LAST_PAYLOAD: AtomicUsize = AtomicUsize::new(0);
@@ -270,6 +274,21 @@ pub fn encode_with(
             });
         }
         out.extend_from_slice(AUCTIONS_MAGIC);
+        out.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        out.extend_from_slice(&digest(DOMAIN_SAVE, &bytes));
+        out.extend_from_slice(&bytes);
+    }
+    if !world.poison_pills.is_empty() {
+        let bytes =
+            postcard::to_allocvec(&world.poison_pills).map_err(|_| DomainError::InvalidSave {
+                detail: SaveFault::MalformedPayload,
+            })?;
+        if out.len() + bytes.len() > MAX_BYTES {
+            return Err(DomainError::InvalidSave {
+                detail: SaveFault::Oversize,
+            });
+        }
+        out.extend_from_slice(PILLS_MAGIC);
         out.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
         out.extend_from_slice(&digest(DOMAIN_SAVE, &bytes));
         out.extend_from_slice(&bytes);
@@ -530,6 +549,13 @@ pub fn decode_with(
             world.mail = postcard::from_bytes(body).map_err(|_| DomainError::InvalidSave {
                 detail: SaveFault::MalformedPayload,
             })?;
+            rest = &rest[40 + body.len()..];
+        } else if magic == PILLS_MAGIC {
+            let body = trailer_body(rest)?;
+            world.poison_pills =
+                postcard::from_bytes(body).map_err(|_| DomainError::InvalidSave {
+                    detail: SaveFault::MalformedPayload,
+                })?;
             rest = &rest[40 + body.len()..];
         } else {
             break;

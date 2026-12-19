@@ -280,6 +280,7 @@ fun RaidsScreen(store: GameStore, onRival: (ULong) -> Unit) {
             initialSort = "left", initialDescending = false,
         )
         DetailPane(chosen?.let { "${it.attackerName} vs ${it.defenderName}" } ?: "Raid", Modifier.width(380.dp).fillMaxHeight()) {
+            TakeoverDefensePanel(store, Modifier.fillMaxWidth().padding(bottom = 8.dp))
             GridButton("Raid a rival's market", false) { act("RaidMarket", emptyMap()) }
             if (chosen == null) {
                 Text("No raid is under way. A rival must announce a raid four weeks before it is decided; any against you show here first.", color = Palette.secondary, fontSize = 12.sp)

@@ -15,6 +15,8 @@ pub enum SiteStatus {
     #[default]
     Running,
     Mothballed,
+    /// Running but bottlenecked or losing money: the map shows a small warning beacon.
+    Warning,
 }
 
 /// A firm's plants of one industry in one region, which the map draws as one building.

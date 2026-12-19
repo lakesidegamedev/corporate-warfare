@@ -627,6 +627,7 @@ struct SettingsView: View {
                         }
                     }
                     PauseSettingsPanel()
+                    SoundSettingsPanel()
                     GraphicsSettingsPanel()
                     #if targetEnvironment(macCatalyst)
                     if MacUpdater.enabled {

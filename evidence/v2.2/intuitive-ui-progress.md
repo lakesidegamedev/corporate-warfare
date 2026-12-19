@@ -56,9 +56,22 @@ Kanban: item `256438`
 
 ## Remaining from the v2.2 checklist
 
-- Phase 0: full workspace test, clippy workspace, baseline arc sweep and evidence/arc-report, cw-render regression PNGs, bundle size audit, human friction log.
-- Phase 1: iPhone 2.0 phone shell parity; spotlight pulse ring on Show me targets; bottom-sheet detents and safe-area audit; cross-platform visual consistency pass; full audit of every disabled button remedy; supply chain bottleneck flow strip in DivisionDetail.
-- Phase 2: poison pill and white-knight player command, takeover defense dashboard, FX friction audit, reciprocal JV answers, company brand colour, chart why markers, rival strategic outlook, balance and arc retune.
-- Phase 3: Android Vulkan surface host and opt-in flag, diegetic raid arcs and congestion, procedural audio and haptics, scenario-scoped asset loading and performance caps.
-- Phase 4: map-linked focus, compact hover tooltips, pinned compare, keyboard completeness, accessibility pass, Android smoke test, store screenshots, render regression CI, save fixtures, human playtest and v2.2.0 cut.
+Later phases in this same branch are recorded in `phase2-core-gameplay.md`,
+`phase2-currency-audit.md`, `phase3-graphics-audio.md`, `phase4-polish-release.md` and
+`phase2-balance.md`.
+
+- Phase 0: the full workspace test found only a pinned Great Lakes fixture hash that moved
+  because AI rivals now adopt defensive poison pills; the pin was updated after verifying the
+  three guided seeds and the unchanged founder and fixture pins. Baseline evidence is in
+  `phase0-baseline.md`.
+- Phase 1: iPhone 2.0 phone shell parity; spotlight pulse ring on Show me targets; bottom-sheet
+  detents and safe-area audit; cross-platform visual consistency pass; full audit of every
+  disabled button remedy; supply chain bottleneck flow strip in DivisionDetail.
+- Phase 2: reciprocal JV counter-offers, player company brand colour and chart why markers are
+  still open, along with the household-price and unmet-local-demand gates shown by the arc
+  baseline.
+- Phase 3: Android Vulkan surface host and opt-in flag, raid warning arcs, model silhouette and
+  lighting polish, and mobile texture/perf caps remain open.
+- Phase 4: Android emulator smoke, store screenshots, physical device and human playtest gates,
+  and the v2.2.0 version cut remain blocked by the host environment.
 - Apple builds and device checks still require the macOS runner and real devices.

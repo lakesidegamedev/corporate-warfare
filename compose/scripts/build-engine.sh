@@ -37,6 +37,10 @@ cp apple/Resources/cast-portraits.json "$OUT/resources/"
 cp apple/Resources/cast-portraits.json "$OUT/desktop/"
 cp apple/Resources/office-room.json "$OUT/resources/"
 cp apple/Resources/office-room.json "$OUT/desktop/"
+# Procedural sound bank (tools/gen_sounds.py), tiny WAV clips for desktop and Android.
+mkdir -p "$OUT/resources/sounds" "$OUT/desktop/sounds"
+cp apple/Resources/sounds/*.wav "$OUT/resources/sounds/"
+cp apple/Resources/sounds/*.wav "$OUT/desktop/sounds/"
 # The desktop GPU map reads its baked terrain and city outlines from the same folder.
 cp crates/cw-render/assets/*.cwh crates/cw-render/assets/urban-*.json "$OUT/desktop/"
 

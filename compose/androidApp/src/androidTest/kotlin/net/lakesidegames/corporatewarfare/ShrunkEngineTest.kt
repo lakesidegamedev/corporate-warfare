@@ -58,4 +58,48 @@ class ShrunkEngineTest {
         assertTrue("company name", overview.primaryName.isNotBlank())
         assertTrue("week label", overview.weekLabel.isNotBlank())
     }
+
+    /** The v2.2 store surface and phone navigation stay usable in the shrunk release build. */
+    @Test
+    fun everyPhonePlaceAndNewStoreSurfaceLoads() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = File(context.cacheDir, "smoke-v22").apply { deleteRecursively(); mkdirs() }
+        val store = GameStore(dir, CoroutineScope(Dispatchers.Default))
+        store.startCareer(
+            NewGameDto(
+                seed = 13uL,
+                scenarioId = "great-lakes-2000",
+                guided = true,
+                fiveYear = false,
+                difficulty = "standard",
+                economy = "historic",
+                startingCapitalCents = null,
+                pricePath = "",
+                timeline = "",
+            ),
+        )
+        waitFor("the career to start") { store.ready || store.error != null }
+        assertNull("starting failed: ${store.error}", store.error)
+        waitFor("the advisor and defense views") { store.nextActions != null && store.defense != null }
+        assertNotNull("next actions", store.nextActions)
+        assertNotNull("takeover defense", store.defense)
+        val nav = PhoneNav()
+        for (place in Place.entries) {
+            nav.open(place)
+            assertNotNull("tab for ${place.name}", nav.tab)
+        }
+        nav.open(Place.Raids)
+        assertTrue(nav.advisor == false)
+        val settings = AppSettings(File(dir, "settings.properties"))
+        settings.chooseSoundMaster(false)
+        settings.chooseSoundAmbience(false)
+        settings.chooseMuteOnBackground(true)
+        settings.restartTutorialForTest()
+        assertTrue("sound setting persisted", !settings.soundMaster)
+    }
+}
+
+/** Keeps the Android smoke test from reaching into Tutorial's mutable settings. */
+private fun AppSettings.restartTutorialForTest() {
+    chooseTutorial(emptySet(), false)
 }
