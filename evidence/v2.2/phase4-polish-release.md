@@ -29,18 +29,15 @@
   saves from 1.9.0 onward load, play 52 weeks and re-save. Offline device checks remain manual.
 - **4C.1 Android smoke test**: `ShrunkEngineTest` now includes a v2.2 shrunk-release smoke
   that starts a Great Lakes career, waits for the advisor and defense store surfaces, opens
-  every `Place` through `PhoneNav`, and toggles the Sound settings. Building and running it
-  requires the Android SDK and an emulator or device, which this host does not have.
-- **4C.2 Store screenshots** and **4D.1 human playtest / 4D.2 physical device checks** are not
-  run because this host has no Android SDK/emulator, macOS runner, App Store/Play credentials
-  or human testers; the release gates have not all passed, so version strings were not bumped
-  to 2.2.0.
+  every `Place` through `PhoneNav`, and toggles the Sound settings. It passed on the GitHub
+  emulator job for PR #272. Store screenshots and the human playtest remain owner-manual gates.
+- The Apple simulator compile, Mac Catalyst compile, simulator tests, UI snapshots and device
+  archive passed on the GitHub macOS runner for PR #272. The v2.2.0 version bump and changelog
+  cut are prepared on `release/2.2.0`; see `evidence/releases/2.2.0.md`.
 
-## Remaining before release
+## Remaining after the 2.2.0 GitHub release
 
-- Apple build on the macOS CI runner (Swift changes in this branch are unvalidated by a Swift
-  compiler here).
-- Android NDK/Vulkan 3D map host plus emulator and device fallback checks.
-- Android instrumentation smoke over every 2.0 tab and refreshed store screenshots.
+- Android NDK/Vulkan 3D map host and real device fallback checks.
+- Refreshed App Store and Play store screenshots.
 - Human comprehension playtest and physical device thermal/performance checks.
-- Decision on the 2.2.0 version bump after the remaining Phase 3 and device gates close.
+- App Store Connect and Google Play owner submissions and staged rollouts.

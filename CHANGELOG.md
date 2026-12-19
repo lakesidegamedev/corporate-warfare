@@ -11,6 +11,8 @@ heading.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-19
+
 ### Added
 
 - A single "What to do now" advisor across the game: at most three prioritized cards (Urgent, Fix leak, Grow, Compete) drawn from the engine's own figures, each with a plain-English headline, a one-sentence why, the estimated weekly gain or money at stake, and a button that opens the matching dialog already filled in without changing anything by itself. It appears on Overview and behind a "What now?" button in the desktop and phone top strips. When everything is healthy it says so and offers Advance 4 weeks and View Openings instead of staying silent or nagging.
@@ -2059,7 +2061,8 @@ Foundation, pull requests #8 to #69.
   `diagnose`, `report`, `sweep`, `replay`).
 - SwiftUI phone app over the engine with onboarding, save recovery and release workflows.
 
-[Unreleased]: https://github.com/lakesidegamedev/corporate-warfare/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/lakesidegamedev/corporate-warfare/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/lakesidegamedev/corporate-warfare/compare/v2.0.2...v2.2.0
 [2.0.2]: https://github.com/lakesidegamedev/corporate-warfare/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/lakesidegamedev/corporate-warfare/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/lakesidegamedev/corporate-warfare/compare/v1.9.0...v2.0.0
