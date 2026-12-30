@@ -59,3 +59,11 @@ The original [DeepSeek plan](docs/PLAN.md) is historical and is not the implemen
 
 Changes by version: [CHANGELOG.md](CHANGELOG.md). Versioning and the release checklist:
 [docs/RELEASING.md](docs/RELEASING.md).
+
+## Contributing and license
+
+Bug reports are welcome as issues. Ask before writing code: see the
+[contributing guide](https://github.com/lakesidegamedev/.github/blob/main/CONTRIBUTING.md).
+
+Corporate Warfare is proprietary. You can read the source and build it to try it yourself, but not
+copy, change or share it. See [LICENSE.md](LICENSE.md).
